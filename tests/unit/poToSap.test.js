@@ -102,8 +102,29 @@ describe('poToSap mapper (standalone)', () => {
       }),
     );
     expect(payload.DocumentLines[0].BaseType).toBeUndefined();
-    expect(payload.DocumentLines[0].ProjectCode).toBeUndefined();
-    expect(payload.DocumentLines[0].CostingCode).toBeUndefined();
+  });
+
+  it('sends ProjectCode and CostingCode from PO line / header', () => {
+    const po = {
+      vendor: 'V1',
+      project: 'PRQ1',
+      docCurrency: 'IQD',
+      documentDate: new Date('2026-05-21'),
+      dueDate: new Date('2026-05-22'),
+      lines: [
+        {
+          itemCode: 'A1',
+          quantity: 2,
+          unitPrice: 5,
+          warehouseCode: 'RAN004',
+          projectCode: 'PRQ1',
+          costCenter: 'PRQ1',
+        },
+      ],
+    };
+    const payload = mapPoToSap(po, { localCurrency: 'IQD' });
+    expect(payload.DocumentLines[0].ProjectCode).toBe('PRQ1');
+    expect(payload.DocumentLines[0].CostingCode).toBe('PRQ1');
   });
 
   it('omits DocRate for foreign currency when PO has no saved rate', () => {

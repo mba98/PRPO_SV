@@ -8,6 +8,7 @@ import ItemSearchInput from '@/components/lookups/ItemSearchInput';
 import VendorSelect from '@/components/lookups/VendorSelect';
 import WarehouseSelect from '@/components/lookups/WarehouseSelect';
 import ProjectSelect from '@/components/lookups/ProjectSelect';
+import CostCenterSelect from '@/components/lookups/CostCenterSelect';
 import LineUomDisplay from '@/components/lookups/LineUomDisplay';
 import { DateInput, FormField, Button } from '@/components/ui';
 import CreateItemModal from './CreateItemModal';
@@ -17,7 +18,7 @@ import { sumPrDocumentTotal, formatDocumentTotalAmount } from '@/lib/documentTot
 
 const COMPACT_INPUT = 'input-field-compact';
 const LINE_GRID =
-  'lg:grid-cols-[2rem_minmax(8rem,1.2fr)_minmax(6rem,1fr)_minmax(7rem,1fr)_minmax(7rem,1fr)_4.5rem_5.5rem_minmax(11.25rem,1.2fr)_4.5rem_2.5rem]';
+  'lg:grid-cols-[2rem_minmax(8rem,1.2fr)_minmax(6rem,1fr)_minmax(7rem,1fr)_minmax(7rem,1fr)_minmax(5rem,0.8fr)_4.5rem_5.5rem_minmax(11.25rem,1.2fr)_4.5rem_2.5rem]';
 
 function toDateInput(value) {
   if (!value) return '';
@@ -26,7 +27,7 @@ function toDateInput(value) {
   return d.toISOString().slice(0, 10);
 }
 
-function mapLineFromPr(line) {
+function mapLineFromPr(line, headerProject = '') {
   return {
     itemCode: line.itemCode || '',
     itemName: line.itemName || '',
@@ -39,6 +40,9 @@ function mapLineFromPr(line) {
     vendorLabel: line.vendor || '',
     warehouseCode: line.warehouseCode || '',
     warehouseLabel: line.warehouseCode || '',
+    projectCode: line.projectCode || headerProject || '',
+    costCenter: line.costCenter || '',
+    costCenterLabel: line.costCenter || '',
     quantity: line.quantity ?? 1,
     estimatedUnitPrice: line.estimatedUnitPrice ?? '',
     estimatedTotal: line.estimatedTotal ?? '',
@@ -89,7 +93,9 @@ export default function PrEditForm({ pr, onSaved, onCancel }) {
     remarks: pr.remarks || '',
   });
   const [lines, setLines] = useState(
-    (pr.lines || []).length ? (pr.lines || []).map(mapLineFromPr) : [mapLineFromPr({})],
+    (pr.lines || []).length
+      ? (pr.lines || []).map((line) => mapLineFromPr(line, pr.project || ''))
+      : [mapLineFromPr({}, pr.project || '')],
   );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -149,7 +155,12 @@ export default function PrEditForm({ pr, onSaved, onCancel }) {
   }
 
   function addLine() {
-    setLines((prev) => [...prev, mapLineFromPr({})]);
+    setLines((prev) => [...prev, mapLineFromPr({}, header.project || '')]);
+  }
+
+  function applyProjectToAllLines(code, label) {
+    setHeader((prev) => ({ ...prev, project: code, projectLabel: label || code }));
+    setLines((prev) => prev.map((l) => ({ ...l, projectCode: code || '' })));
   }
 
   function removeLine(idx) {
@@ -183,6 +194,8 @@ export default function PrEditForm({ pr, onSaved, onCancel }) {
         uomCode: l.uomCode?.trim() || l.uom?.trim() || undefined,
         vendor: l.vendor || undefined,
         warehouseCode: l.warehouseCode || undefined,
+        projectCode: header.project || l.projectCode || undefined,
+        costCenter: l.costCenter || undefined,
         quantity: Number(l.quantity),
         estimatedUnitPrice: l.estimatedUnitPrice ? Number(l.estimatedUnitPrice) : undefined,
         estimatedTotal: l.estimatedTotal ? Number(l.estimatedTotal) : undefined,
@@ -254,9 +267,7 @@ export default function PrEditForm({ pr, onSaved, onCancel }) {
               emptyMessage={t.noProjectsFound}
               loadingMessage={t.loading}
               inputClassName={COMPACT_INPUT}
-              onSelect={(code, label) =>
-                updateHeader({ project: code, projectLabel: label || code })
-              }
+              onSelect={(code, label) => applyProjectToAllLines(code, label)}
             />
           </FormField>
         </div>
@@ -348,6 +359,34 @@ export default function PrEditForm({ pr, onSaved, onCancel }) {
                     loadingMessage={t.loading}
                     inputClassName={COMPACT_INPUT}
                     onSelect={(code, label) => updateLine(idx, { vendor: code, vendorLabel: label })}
+                  />
+                </FormField>
+                <FormField>
+                  <span className="mb-1 block text-xs text-muted-foreground">{t.project}</span>
+                  <input
+                    className={`${COMPACT_INPUT} bg-muted`}
+                    readOnly
+                    title={
+                      header.projectLabel && header.project && header.projectLabel !== header.project
+                        ? `${header.project} — ${header.projectLabel}`
+                        : undefined
+                    }
+                    value={line.projectCode || header.project || '—'}
+                    placeholder="—"
+                  />
+                </FormField>
+                <FormField>
+                  <span className="mb-1 block text-xs text-muted-foreground">{t.ocrCode}</span>
+                  <CostCenterSelect
+                    valueCode={line.costCenter}
+                    valueLabel={line.costCenterLabel}
+                    placeholder={t.searchOcrCode}
+                    emptyMessage={t.noOcrCodesFound}
+                    loadingMessage={t.loading}
+                    inputClassName={COMPACT_INPUT}
+                    onSelect={(code, label) =>
+                      updateLine(idx, { costCenter: code, costCenterLabel: label || code })
+                    }
                   />
                 </FormField>
                 <FormField error={fieldErrors[`line${idx}.quantity`]}>

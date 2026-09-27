@@ -107,14 +107,55 @@ describe('prToSap mapper (Postman-aligned)', () => {
     expect(payload.BPL_IDAssignedToInvoice).toBeUndefined();
   });
 
-  it('does not send CostingCode or ProjectCode by default', () => {
+  it('sends ProjectCode from line or header project on every SAP line', () => {
     const pr = {
       ...postmanPr,
-      project: 'PRJ1',
+      project: 'PRQ1',
       lines: [
         {
           ...postmanPr.lines[0],
-          projectCode: 'PRJ1',
+          projectCode: 'PRQ1',
+        },
+        {
+          ...postmanPr.lines[0],
+          itemCode: 'ITEM-2',
+          // inherits header project when line.projectCode missing
+        },
+      ],
+    };
+    const payload = mapPrToSap(pr, baseOptions);
+    expect(payload.DocumentLines[0].ProjectCode).toBe('PRQ1');
+    expect(payload.DocumentLines[1].ProjectCode).toBe('PRQ1');
+  });
+
+  it('sends CostingCode (OcrCode) per line when set', () => {
+    const pr = {
+      ...postmanPr,
+      lines: [
+        {
+          ...postmanPr.lines[0],
+          costCenter: 'PRQ1',
+        },
+        {
+          ...postmanPr.lines[0],
+          itemCode: 'ITEM-2',
+          costCenter: 'CC-OPS',
+        },
+      ],
+    };
+    const payload = mapPrToSap(pr, baseOptions);
+    expect(payload.DocumentLines[0].CostingCode).toBe('PRQ1');
+    expect(payload.DocumentLines[1].CostingCode).toBe('CC-OPS');
+  });
+
+  it('does not send CostingCode when missing or invalid Project placeholder', () => {
+    const pr = {
+      ...postmanPr,
+      project: 'Project',
+      lines: [
+        {
+          ...postmanPr.lines[0],
+          projectCode: 'Project',
           costCenter: 'Project',
         },
       ],

@@ -1,18 +1,32 @@
 'use client';
 
-import SapLookupCombobox from './SapLookupCombobox';
+import SearchableLookup from './SearchableLookup';
 
-export default function CostCenterSelect({ valueCode, valueLabel, onSelect, disabled }) {
+/**
+ * SAP distribution rule / OcrCode (CostingCode) lookup.
+ */
+export default function CostCenterSelect({
+  valueCode,
+  valueLabel,
+  onSelect,
+  disabled,
+  placeholder = 'Search OcrCode',
+  emptyMessage = 'No OcrCodes found',
+  loadingMessage = 'Loading…',
+  inputClassName = 'input-field',
+}) {
   return (
-    <SapLookupCombobox
+    <SearchableLookup
       endpoint="/api/sap/cost-centers"
-      valueCode={valueCode}
-      valueLabel={valueLabel}
+      value={valueCode}
+      label={valueLabel}
       onSelect={(code, label) => onSelect(code, label)}
-      getCode={(c) => c.code}
-      getLabel={(c) => `${c.code} — ${c.name || ''}`}
-      placeholder="Search cost center"
+      placeholder={placeholder}
+      emptyMessage={emptyMessage}
+      loadingMessage={loadingMessage}
+      inputClassName={inputClassName}
       disabled={disabled}
+      loadAllOnFocus
       minChars={0}
     />
   );

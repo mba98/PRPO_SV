@@ -14,6 +14,7 @@ import ItemSearchInput from '@/components/lookups/ItemSearchInput';
 import VendorSelect from '@/components/lookups/VendorSelect';
 import WarehouseSelect from '@/components/lookups/WarehouseSelect';
 import ProjectSelect from '@/components/lookups/ProjectSelect';
+import CostCenterSelect from '@/components/lookups/CostCenterSelect';
 import LineUomDisplay from '@/components/lookups/LineUomDisplay';
 import AttachmentDropzone from '@/components/attachments/AttachmentDropzone';
 import { DateInput, FormField } from '@/components/ui';
@@ -25,7 +26,7 @@ import { sumPrDocumentTotal, formatDocumentTotalAmount } from '@/lib/documentTot
 const COMPACT_INPUT = 'input-field-compact';
 
 const LINE_GRID =
-  'lg:grid-cols-[2rem_minmax(8rem,1.2fr)_minmax(6rem,1fr)_minmax(7rem,1fr)_minmax(7rem,1fr)_4.5rem_5.5rem_minmax(11.25rem,1.2fr)_4.5rem_2.5rem]';
+  'lg:grid-cols-[2rem_minmax(8rem,1.2fr)_minmax(6rem,1fr)_minmax(7rem,1fr)_minmax(7rem,1fr)_minmax(5rem,0.8fr)_minmax(7rem,1fr)_4.5rem_5.5rem_minmax(11.25rem,1.2fr)_4.5rem_2.5rem]';
 
 const EMPTY_LINE = () => ({
   itemCode: '',
@@ -39,6 +40,9 @@ const EMPTY_LINE = () => ({
   vendorLabel: '',
   warehouseCode: '',
   warehouseLabel: '',
+  projectCode: '',
+  costCenter: '',
+  costCenterLabel: '',
   quantity: 1,
   estimatedUnitPrice: '',
   estimatedTotal: '',
@@ -150,7 +154,15 @@ export default function PrCreateForm() {
   }
 
   function addLine() {
-    setLines((prev) => [...prev, EMPTY_LINE()]);
+    setLines((prev) => [
+      ...prev,
+      { ...EMPTY_LINE(), projectCode: header.project || '' },
+    ]);
+  }
+
+  function applyProjectToAllLines(code, label) {
+    setHeader((prev) => ({ ...prev, project: code, projectLabel: label || code }));
+    setLines((prev) => prev.map((l) => ({ ...l, projectCode: code || '' })));
   }
 
   function removeLine(idx) {
@@ -188,6 +200,8 @@ export default function PrCreateForm() {
         ugpName: l.ugpName || undefined,
         vendor: l.vendor || undefined,
         warehouseCode: l.warehouseCode || undefined,
+        projectCode: header.project || l.projectCode || undefined,
+        costCenter: l.costCenter || undefined,
         quantity: Number(l.quantity),
         estimatedUnitPrice: l.estimatedUnitPrice ? Number(l.estimatedUnitPrice) : undefined,
         estimatedTotal: l.estimatedTotal ? Number(l.estimatedTotal) : undefined,
@@ -299,9 +313,7 @@ export default function PrCreateForm() {
               emptyMessage={t.noProjectsFound}
               loadingMessage={t.loading}
               inputClassName={COMPACT_INPUT}
-              onSelect={(code, label) =>
-                updateHeader({ project: code, projectLabel: label || code })
-              }
+              onSelect={(code, label) => applyProjectToAllLines(code, label)}
             />
           </FormField>
         </div>
@@ -330,6 +342,8 @@ export default function PrCreateForm() {
           <span>{t.itemName}</span>
           <span>{t.warehouse}</span>
           <span>{t.vendor}</span>
+          <span>{t.project}</span>
+          <span>{t.ocrCode}</span>
           <span>{t.quantity}</span>
           <span>{t.unitPrice}</span>
           <span>{t.uom}</span>
@@ -419,6 +433,36 @@ export default function PrCreateForm() {
                     loadingMessage={t.loading}
                     inputClassName={COMPACT_INPUT}
                     onSelect={(code, label) => updateLine(idx, { vendor: code, vendorLabel: label })}
+                  />
+                </FormField>
+
+                <FormField className="lg:mt-0">
+                  <span className="mb-1 block text-xs text-muted-foreground lg:hidden">{t.project}</span>
+                  <input
+                    className={`${COMPACT_INPUT} bg-muted`}
+                    readOnly
+                    title={
+                      header.projectLabel && header.project && header.projectLabel !== header.project
+                        ? `${header.project} — ${header.projectLabel}`
+                        : undefined
+                    }
+                    value={line.projectCode || header.project || '—'}
+                    placeholder="—"
+                  />
+                </FormField>
+
+                <FormField className="lg:mt-0">
+                  <span className="mb-1 block text-xs text-muted-foreground lg:hidden">{t.ocrCode}</span>
+                  <CostCenterSelect
+                    valueCode={line.costCenter}
+                    valueLabel={line.costCenterLabel}
+                    placeholder={t.searchOcrCode}
+                    emptyMessage={t.noOcrCodesFound}
+                    loadingMessage={t.loading}
+                    inputClassName={COMPACT_INPUT}
+                    onSelect={(code, label) =>
+                      updateLine(idx, { costCenter: code, costCenterLabel: label || code })
+                    }
                   />
                 </FormField>
 

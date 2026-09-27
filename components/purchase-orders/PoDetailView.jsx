@@ -237,6 +237,7 @@ export default function PoDetailView({ id }) {
             {[
               [detail.vendor, po.vendor],
               [detail.department, po.department],
+              [detail.project, po.project || '—'],
               [detail.currency, po.docCurrency || null],
               [
                 detail.exchangeRate,
@@ -279,6 +280,8 @@ export default function PoDetailView({ id }) {
                   <th className="pb-2 pr-4">{detail.unitPrice}</th>
                   <th className="pb-2 pr-4">{detail.uomCode}</th>
                   <th className="pb-2 pr-4">{detail.warehouse}</th>
+                  <th className="pb-2 pr-4">{detail.project}</th>
+                  <th className="pb-2 pr-4">{detail.ocrCode}</th>
                   <th className="pb-2">{detail.total}</th>
                 </tr>
               </thead>
@@ -293,6 +296,8 @@ export default function PoDetailView({ id }) {
                     <td className="py-2 pr-4">{line.unitPrice ?? '—'}</td>
                     <td className="py-2 pr-4">{line.uomCode || line.uom || '—'}</td>
                     <td className="py-2 pr-4">{line.warehouseCode || '—'}</td>
+                    <td className="py-2 pr-4">{line.projectCode || po.project || '—'}</td>
+                    <td className="py-2 pr-4">{line.costCenter || '—'}</td>
                     <td className="py-2">
                       {line.lineTotal != null && line.lineTotal !== '' ? line.lineTotal : '—'}
                     </td>

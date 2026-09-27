@@ -21,6 +21,8 @@ const samplePr = {
       estimatedUnitPrice: 25,
       uomCode: 'PCS',
       warehouseCode: '01',
+      projectCode: 'PRQ1',
+      costCenter: 'OCR-01',
     },
   ],
 };
@@ -37,6 +39,8 @@ describe('buildPoDraftFromPr', () => {
     expect(draft.lines[0].quantity).toBe(4);
     expect(draft.lines[0].unitPrice).toBe(25);
     expect(draft.lines[0].warehouseCode).toBe('01');
+    expect(draft.lines[0].projectCode).toBe('PRQ1');
+    expect(draft.lines[0].costCenter).toBe('OCR-01');
   });
 
   it('calculates draft line totals', () => {

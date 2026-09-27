@@ -288,6 +288,8 @@ export default function PoBusinessFields({
           <span>{t.unitPrice}</span>
           <span>{t.uomCode}</span>
           <span>{t.warehouse}</span>
+          <span>{t.project}</span>
+          <span>{t.ocrCode}</span>
           <span>{t.total}</span>
         </div>
 
@@ -378,6 +380,30 @@ export default function PoBusinessFields({
                     onSelect={(code, label) =>
                       updateLine(idx, { warehouseCode: code, warehouseLabel: label })
                     }
+                  />
+                </FormField>
+
+                <FormField className="lg:mt-0">
+                  <span className="mb-1 block text-xs text-muted-foreground lg:hidden">
+                    {t.project}
+                  </span>
+                  <Input
+                    className={`${PO_COMPACT_INPUT} bg-muted`}
+                    readOnly
+                    value={line.projectCode || '—'}
+                    placeholder="—"
+                  />
+                </FormField>
+
+                <FormField className="lg:mt-0">
+                  <span className="mb-1 block text-xs text-muted-foreground lg:hidden">
+                    {t.ocrCode}
+                  </span>
+                  <Input
+                    className={`${PO_COMPACT_INPUT} bg-muted`}
+                    readOnly
+                    value={line.costCenter || '—'}
+                    placeholder="—"
                   />
                 </FormField>
 

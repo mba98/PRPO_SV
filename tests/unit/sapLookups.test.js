@@ -76,6 +76,8 @@ describe('sapLookups normalization', () => {
     expect(
       mapCostCenterRow({ FactorCode: 'CC1', FactorDescription: 'Ops', InWhichDimension: 1 }),
     ).toEqual({
+      value: 'CC1',
+      label: 'Ops',
       code: 'CC1',
       name: 'Ops',
       dimension: 1,

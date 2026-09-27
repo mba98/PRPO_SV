@@ -230,6 +230,7 @@ export default function PrDetailView({ id }) {
                 pr.documentDate ? new Date(pr.documentDate).toLocaleDateString() : '—',
               ],
               [detail.dueDate, pr.dueDate ? new Date(pr.dueDate).toLocaleDateString() : '—'],
+              [detail.project, pr.project || '—'],
               [detail.sapPrDocNum, pr.sapPRDocNum || '—'],
               [detail.sapPrDocEntry, pr.sapPRDocEntry || '—'],
             ].map(([label, val]) => (
@@ -276,6 +277,8 @@ export default function PrDetailView({ id }) {
                 <tr>
                   <th className="pb-2 pr-4">{detail.item}</th>
                   <th className="pb-2 pr-4">{detail.warehouse}</th>
+                  <th className="pb-2 pr-4">{detail.project}</th>
+                  <th className="pb-2 pr-4">{detail.ocrCode}</th>
                   <th className="pb-2 pr-4">{detail.qty}</th>
                   <th className="pb-2 pr-4">{detail.uomCode}</th>
                   <th className="pb-2 pr-4">{detail.unitPrice}</th>
@@ -291,6 +294,8 @@ export default function PrDetailView({ id }) {
                       <span className="ml-2 text-muted-foreground">{line.itemName}</span>
                     </td>
                     <td className="py-2 pr-4">{line.warehouseCode || '—'}</td>
+                    <td className="py-2 pr-4">{line.projectCode || pr.project || '—'}</td>
+                    <td className="py-2 pr-4">{line.costCenter || '—'}</td>
                     <td className="py-2 pr-4">{line.quantity}</td>
                     <td className="py-2 pr-4">{line.uomCode || line.uom || '—'}</td>
                     <td className="py-2 pr-4">{line.estimatedUnitPrice ?? '—'}</td>

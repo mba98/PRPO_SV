@@ -566,6 +566,8 @@ export default function ApriDetailView({ id }) {
                   <th className="pb-2 pr-4">{detail.item}</th>
                   <th className="pb-2 pr-4">{detail.qty}</th>
                   <th className="pb-2 pr-4">{detail.uomCode}</th>
+                  <th className="pb-2 pr-4">{detail.project}</th>
+                  <th className="pb-2 pr-4">{detail.ocrCode}</th>
                   {canViewFinancials && <th className="pb-2">{detail.total}</th>}
                 </tr>
               </thead>
@@ -622,6 +624,8 @@ export default function ApriDetailView({ id }) {
                         )}
                       </td>
                       <td className="py-2 pr-4">{line.uomCode || line.uom || '—'}</td>
+                      <td className="py-2 pr-4">{line.projectCode || '—'}</td>
+                      <td className="py-2 pr-4">{line.costCenter || '—'}</td>
                       {canViewFinancials && (
                         <td className="py-2">{displayTotal ?? '—'}</td>
                       )}
