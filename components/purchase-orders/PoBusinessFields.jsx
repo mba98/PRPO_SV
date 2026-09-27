@@ -289,7 +289,7 @@ export default function PoBusinessFields({
           <span>{t.uomCode}</span>
           <span>{t.warehouse}</span>
           <span>{t.project}</span>
-          <span>{t.ocrCode}</span>
+          <span>{t.contract || t.ocrCode}</span>
           <span>{t.total}</span>
         </div>
 
@@ -397,7 +397,7 @@ export default function PoBusinessFields({
 
                 <FormField className="lg:mt-0">
                   <span className="mb-1 block text-xs text-muted-foreground lg:hidden">
-                    {t.ocrCode}
+                    {t.contract || t.ocrCode}
                   </span>
                   <Input
                     className={`${PO_COMPACT_INPUT} bg-muted`}

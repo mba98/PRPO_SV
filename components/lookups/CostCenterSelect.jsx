@@ -3,15 +3,15 @@
 import SearchableLookup from './SearchableLookup';
 
 /**
- * SAP distribution rule / OcrCode (CostingCode) lookup.
+ * SAP Contract dimension cost center (DistributionRules / OcrCode).
  */
 export default function CostCenterSelect({
   valueCode,
   valueLabel,
   onSelect,
   disabled,
-  placeholder = 'Search OcrCode',
-  emptyMessage = 'No OcrCodes found',
+  placeholder = 'Search contract',
+  emptyMessage = 'No contracts found',
   loadingMessage = 'Loading…',
   inputClassName = 'input-field',
 }) {

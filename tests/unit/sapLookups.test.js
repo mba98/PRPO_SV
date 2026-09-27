@@ -4,7 +4,9 @@ import {
   mapWarehouseRow,
   mapProjectRow,
   mapCostCenterRow,
+  mapDimensionRow,
   searchSapWarehouses,
+  searchSapCostCenters,
 } from '@/lib/sapLookups';
 import { clearLookupCache } from '@/lib/sapLookupCache';
 
@@ -13,9 +15,16 @@ vi.mock('@/lib/sapServiceLayer.js', () => ({
   getWarehouses: vi.fn(),
   getProjects: vi.fn(),
   getCostCenters: vi.fn(),
+  getDimensions: vi.fn(),
 }));
 
-import { getWarehouses } from '@/lib/sapServiceLayer.js';
+vi.mock('@/lib/sapHana.js', () => ({
+  searchVendors: vi.fn(),
+  searchItems: vi.fn(),
+  getItemDetail: vi.fn(),
+}));
+
+import { getWarehouses, getCostCenters, getDimensions } from '@/lib/sapServiceLayer.js';
 
 describe('sapLookups normalization', () => {
   it('maps vendor row', () => {
@@ -83,6 +92,12 @@ describe('sapLookups normalization', () => {
       dimension: 1,
     });
   });
+
+  it('maps dimension row', () => {
+    expect(
+      mapDimensionRow({ DimensionCode: 2, DimensionDescription: 'Contract' }),
+    ).toEqual({ code: 2, name: 'Contract' });
+  });
 });
 
 describe('searchSapWarehouses', () => {
@@ -133,5 +148,63 @@ describe('searchSapWarehouses', () => {
     await searchSapWarehouses('');
     await searchSapWarehouses('main');
     expect(getWarehouses).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('searchSapCostCenters (Contract dimension)', () => {
+  beforeEach(() => {
+    clearLookupCache();
+    getCostCenters.mockReset();
+    getDimensions.mockReset();
+    vi.unstubAllEnvs();
+  });
+
+  it('returns only distribution rules for the Contract dimension', async () => {
+    getDimensions.mockResolvedValue({
+      value: [
+        { DimensionCode: 1, DimensionDescription: 'Department' },
+        { DimensionCode: 2, DimensionDescription: 'Contract' },
+      ],
+    });
+    getCostCenters.mockResolvedValue({
+      value: [
+        { FactorCode: 'D001', FactorDescription: 'Dept A', InWhichDimension: 1 },
+        { FactorCode: 'C0001', FactorDescription: 'عقد الكوت', InWhichDimension: 2 },
+        { FactorCode: 'C0002', FactorDescription: 'عقد بغداد', InWhichDimension: 2 },
+      ],
+    });
+
+    const items = await searchSapCostCenters('');
+    expect(items).toEqual([
+      {
+        value: 'C0001',
+        label: 'عقد الكوت',
+        code: 'C0001',
+        name: 'عقد الكوت',
+        dimension: 2,
+      },
+      {
+        value: 'C0002',
+        label: 'عقد بغداد',
+        code: 'C0002',
+        name: 'عقد بغداد',
+        dimension: 2,
+      },
+    ]);
+  });
+
+  it('uses SAP_COST_CENTER_DIMENSION_CODE when Dimensions lookup misses', async () => {
+    vi.stubEnv('SAP_COST_CENTER_DIMENSION_CODE', '1');
+    getDimensions.mockResolvedValue({ value: [] });
+    getCostCenters.mockResolvedValue({
+      value: [
+        { FactorCode: 'D001', FactorDescription: 'Dept A', InWhichDimension: 1 },
+        { FactorCode: 'C0001', FactorDescription: 'عقد', InWhichDimension: 2 },
+      ],
+    });
+
+    const items = await searchSapCostCenters('');
+    expect(items).toHaveLength(1);
+    expect(items[0].code).toBe('D001');
   });
 });

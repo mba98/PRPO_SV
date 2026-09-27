@@ -26,7 +26,7 @@ import { sumPrDocumentTotal, formatDocumentTotalAmount } from '@/lib/documentTot
 const COMPACT_INPUT = 'input-field-compact';
 
 const LINE_GRID =
-  'lg:grid-cols-[2rem_minmax(8rem,1.2fr)_minmax(6rem,1fr)_minmax(7rem,1fr)_minmax(7rem,1fr)_minmax(5rem,0.8fr)_minmax(7rem,1fr)_4.5rem_5.5rem_minmax(11.25rem,1.2fr)_4.5rem_2.5rem]';
+  'lg:grid-cols-[2rem_minmax(8rem,1.2fr)_minmax(6rem,1fr)_minmax(7rem,1fr)_minmax(7rem,1fr)_minmax(5rem,0.8fr)_minmax(12rem,1.8fr)_4.5rem_5.5rem_minmax(11.25rem,1.2fr)_4.5rem_2.5rem]';
 
 const EMPTY_LINE = () => ({
   itemCode: '',
@@ -343,7 +343,7 @@ export default function PrCreateForm() {
           <span>{t.warehouse}</span>
           <span>{t.vendor}</span>
           <span>{t.project}</span>
-          <span>{t.ocrCode}</span>
+          <span>{t.contract || t.ocrCode}</span>
           <span>{t.quantity}</span>
           <span>{t.unitPrice}</span>
           <span>{t.uom}</span>
@@ -452,12 +452,12 @@ export default function PrCreateForm() {
                 </FormField>
 
                 <FormField className="lg:mt-0">
-                  <span className="mb-1 block text-xs text-muted-foreground lg:hidden">{t.ocrCode}</span>
+                  <span className="mb-1 block text-xs text-muted-foreground lg:hidden">{t.contract || t.ocrCode}</span>
                   <CostCenterSelect
                     valueCode={line.costCenter}
                     valueLabel={line.costCenterLabel}
-                    placeholder={t.searchOcrCode}
-                    emptyMessage={t.noOcrCodesFound}
+                    placeholder={t.searchContract || t.searchOcrCode}
+                    emptyMessage={t.noContractsFound || t.noOcrCodesFound}
                     loadingMessage={t.loading}
                     inputClassName={COMPACT_INPUT}
                     onSelect={(code, label) =>

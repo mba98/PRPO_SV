@@ -376,12 +376,12 @@ export default function PrEditForm({ pr, onSaved, onCancel }) {
                   />
                 </FormField>
                 <FormField>
-                  <span className="mb-1 block text-xs text-muted-foreground">{t.ocrCode}</span>
+                  <span className="mb-1 block text-xs text-muted-foreground">{t.contract || t.ocrCode}</span>
                   <CostCenterSelect
                     valueCode={line.costCenter}
                     valueLabel={line.costCenterLabel}
-                    placeholder={t.searchOcrCode}
-                    emptyMessage={t.noOcrCodesFound}
+                    placeholder={t.searchContract || t.searchOcrCode}
+                    emptyMessage={t.noContractsFound || t.noOcrCodesFound}
                     loadingMessage={t.loading}
                     inputClassName={COMPACT_INPUT}
                     onSelect={(code, label) =>

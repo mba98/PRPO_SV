@@ -278,7 +278,7 @@ export default function PrDetailView({ id }) {
                   <th className="pb-2 pr-4">{detail.item}</th>
                   <th className="pb-2 pr-4">{detail.warehouse}</th>
                   <th className="pb-2 pr-4">{detail.project}</th>
-                  <th className="pb-2 pr-4">{detail.ocrCode}</th>
+                  <th className="pb-2 pr-4">{detail.contract || detail.ocrCode}</th>
                   <th className="pb-2 pr-4">{detail.qty}</th>
                   <th className="pb-2 pr-4">{detail.uomCode}</th>
                   <th className="pb-2 pr-4">{detail.unitPrice}</th>
