@@ -11,11 +11,16 @@ function formatContractOption(row) {
 /**
  * SAP Contract centers from HANA OPRC (DimCode=1, Active=Y).
  * UI shows PrcName; stored/sent value remains PrcCode.
+ *
+ * `onResolvedLabel` is opt-in: used after edit/reload when Mongo only has the
+ * code, so parent form can keep costCenterLabel = description without treating
+ * resolution as a user selection (`onSelect`).
  */
 export default function CostCenterSelect({
   valueCode,
   valueLabel,
   onSelect,
+  onResolvedLabel,
   disabled,
   placeholder = 'Search contract',
   emptyMessage = 'No contracts found',
@@ -31,6 +36,14 @@ export default function CostCenterSelect({
         const name = formatContractOption(row) || _display || '';
         onSelect(code, name, row);
       }}
+      onResolvedLabel={
+        onResolvedLabel
+          ? (code, display) => {
+              onResolvedLabel(code, display);
+            }
+          : undefined
+      }
+      resolveLabelOnLoad={Boolean(onResolvedLabel)}
       formatOption={formatContractOption}
       placeholder={placeholder}
       emptyMessage={emptyMessage}
@@ -43,3 +56,5 @@ export default function CostCenterSelect({
     />
   );
 }
+
+export { formatContractOption };

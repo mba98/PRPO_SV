@@ -42,7 +42,9 @@ function mapLineFromPr(line, headerProject = '') {
     warehouseLabel: line.warehouseCode || '',
     projectCode: line.projectCode || headerProject || '',
     costCenter: line.costCenter || '',
-    costCenterLabel: line.costCenter || '',
+    // Description is resolved from Contract lookup; do not seed label as the code
+    // (that caused blur to revert resolved PrcName back to PrcCode).
+    costCenterLabel: '',
     quantity: line.quantity ?? 1,
     estimatedUnitPrice: line.estimatedUnitPrice ?? '',
     estimatedTotal: line.estimatedTotal ?? '',
@@ -387,6 +389,21 @@ export default function PrEditForm({ pr, onSaved, onCancel }) {
                     onSelect={(code, label) =>
                       updateLine(idx, { costCenter: code, costCenterLabel: label || code })
                     }
+                    onResolvedLabel={(code, label) => {
+                      setLines((prev) =>
+                        prev.map((l, i) => {
+                          if (i !== idx) return l;
+                          if (String(l.costCenter || '') !== String(code || '')) return l;
+                          if (
+                            l.costCenterLabel &&
+                            String(l.costCenterLabel) !== String(l.costCenter)
+                          ) {
+                            return l;
+                          }
+                          return { ...l, costCenterLabel: label };
+                        }),
+                      );
+                    }}
                   />
                 </FormField>
                 <FormField error={fieldErrors[`line${idx}.quantity`]}>

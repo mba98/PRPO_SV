@@ -463,6 +463,21 @@ export default function PrCreateForm() {
                     onSelect={(code, label) =>
                       updateLine(idx, { costCenter: code, costCenterLabel: label || code })
                     }
+                    onResolvedLabel={(code, label) => {
+                      setLines((prev) =>
+                        prev.map((l, i) => {
+                          if (i !== idx) return l;
+                          if (String(l.costCenter || '') !== String(code || '')) return l;
+                          if (
+                            l.costCenterLabel &&
+                            String(l.costCenterLabel) !== String(l.costCenter)
+                          ) {
+                            return l;
+                          }
+                          return { ...l, costCenterLabel: label };
+                        }),
+                      );
+                    }}
                   />
                 </FormField>
 
