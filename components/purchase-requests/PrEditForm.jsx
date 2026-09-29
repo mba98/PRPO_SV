@@ -375,7 +375,7 @@ export default function PrEditForm({ pr, onSaved, onCancel }) {
                     placeholder="—"
                   />
                 </FormField>
-                <FormField>
+                <FormField className="min-w-[18rem] sm:min-w-[20rem] sm:col-span-2">
                   <span className="mb-1 block text-xs text-muted-foreground">{t.contract || t.ocrCode}</span>
                   <CostCenterSelect
                     valueCode={line.costCenter}

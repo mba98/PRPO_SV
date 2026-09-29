@@ -26,7 +26,7 @@ import { sumPrDocumentTotal, formatDocumentTotalAmount } from '@/lib/documentTot
 const COMPACT_INPUT = 'input-field-compact';
 
 const LINE_GRID =
-  'lg:grid-cols-[2rem_minmax(8rem,1.2fr)_minmax(6rem,1fr)_minmax(7rem,1fr)_minmax(7rem,1fr)_minmax(5rem,0.8fr)_minmax(12rem,1.8fr)_4.5rem_5.5rem_minmax(11.25rem,1.2fr)_4.5rem_2.5rem]';
+  'lg:grid-cols-[2rem_minmax(8rem,1.2fr)_minmax(6rem,1fr)_minmax(7rem,1fr)_minmax(7rem,1fr)_minmax(5rem,0.8fr)_minmax(18rem,2.4fr)_4.5rem_5.5rem_minmax(11.25rem,1.2fr)_4.5rem_2.5rem]';
 
 const EMPTY_LINE = () => ({
   itemCode: '',
@@ -451,7 +451,7 @@ export default function PrCreateForm() {
                   />
                 </FormField>
 
-                <FormField className="lg:mt-0">
+                <FormField className="lg:mt-0 min-w-[18rem] sm:min-w-[20rem]">
                   <span className="mb-1 block text-xs text-muted-foreground lg:hidden">{t.contract || t.ocrCode}</span>
                   <CostCenterSelect
                     valueCode={line.costCenter}

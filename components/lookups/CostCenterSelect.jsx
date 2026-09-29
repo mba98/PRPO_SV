@@ -2,8 +2,15 @@
 
 import SearchableLookup from './SearchableLookup';
 
+/** Show Contract name only in the UI; code is still selected for SAP. */
+function formatContractOption(row) {
+  if (!row) return '';
+  return String(row.label || row.name || '').trim() || String(row.value || row.code || '');
+}
+
 /**
  * SAP Contract centers from HANA OPRC (DimCode=1, Active=Y).
+ * UI shows PrcName; stored/sent value remains PrcCode.
  */
 export default function CostCenterSelect({
   valueCode,
@@ -20,7 +27,11 @@ export default function CostCenterSelect({
       endpoint="/api/sap/cost-centers"
       value={valueCode}
       label={valueLabel}
-      onSelect={(code, label) => onSelect(code, label)}
+      onSelect={(code, _display, row) => {
+        const name = formatContractOption(row) || _display || '';
+        onSelect(code, name, row);
+      }}
+      formatOption={formatContractOption}
       placeholder={placeholder}
       emptyMessage={emptyMessage}
       loadingMessage={loadingMessage}

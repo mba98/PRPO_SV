@@ -87,6 +87,18 @@ export default function SearchableLookup({
             listCache.set(cacheKey, rows);
           }
           setResults(rows);
+          // Resolve display text from loaded options (e.g. Contract: show name, keep code as value).
+          if (value != null && value !== '') {
+            const match = rows.find(
+              (row) => String(row.value ?? row.code ?? '') === String(value),
+            );
+            if (match) {
+              const display = formatOption(match);
+              if (display && (!label || String(label) === String(value))) {
+                setQuery(display);
+              }
+            }
+          }
         } else {
           setResults([]);
           setError(formatApiError(json, status, 'Lookup failed'));
@@ -100,7 +112,7 @@ export default function SearchableLookup({
       }
       if (requestId === requestSequence.current) setLoading(false);
     },
-    [endpoint, limit, loadAllOnFocus],
+    [endpoint, limit, loadAllOnFocus, value, label, formatOption],
   );
 
   useEffect(() => {
