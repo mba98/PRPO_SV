@@ -7,6 +7,7 @@ import {
   buildCompanyUsedValuesSql,
   buildUomGroupsSql,
   buildWarehousesSql,
+  buildContractCentersSql,
   buildVendorCrd13CurrencySql,
   buildVendorHeaderCurrencySql,
   buildVendorCurrencySql,
@@ -123,5 +124,16 @@ describe('sap HANA SQL builders', () => {
 
   it('keeps buildVendorCurrencySql as CRD13 alias', () => {
     expect(buildVendorCurrencySql('DB')).toBe(buildVendorCrd13CurrencySql('DB'));
+  });
+
+  it('builds Contract OPRC SQL with DimCode=1, Active, and Centr_z exclusion', () => {
+    const sql = buildContractCentersSql('SBODEMOUS', { dimCode: 1, limit: 2000, limitStyle: 'limit' });
+    expect(sql).toContain('"SBODEMOUS"."OPRC" T0');
+    expect(sql).toContain('T0."PrcCode" AS "code"');
+    expect(sql).toContain('T0."PrcName" AS "name"');
+    expect(sql).toContain('T0."DimCode" = 1');
+    expect(sql).toContain(`T0."Active" = 'Y'`);
+    expect(sql).toContain(`T0."PrcCode" <> 'Centr_z'`);
+    expect(sql).toContain('LIMIT 2000');
   });
 });

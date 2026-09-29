@@ -3,7 +3,7 @@
 import SearchableLookup from './SearchableLookup';
 
 /**
- * SAP Contract dimension cost center (DistributionRules / OcrCode).
+ * SAP Contract centers from HANA OPRC (DimCode=1, Active=Y).
  */
 export default function CostCenterSelect({
   valueCode,
@@ -28,6 +28,7 @@ export default function CostCenterSelect({
       disabled={disabled}
       loadAllOnFocus
       minChars={0}
+      limit={2000}
     />
   );
 }

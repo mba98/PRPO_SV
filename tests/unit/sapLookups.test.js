@@ -4,7 +4,7 @@ import {
   mapWarehouseRow,
   mapProjectRow,
   mapCostCenterRow,
-  mapDimensionRow,
+  mapOprcContractRow,
   searchSapWarehouses,
   searchSapCostCenters,
 } from '@/lib/sapLookups';
@@ -22,9 +22,11 @@ vi.mock('@/lib/sapHana.js', () => ({
   searchVendors: vi.fn(),
   searchItems: vi.fn(),
   getItemDetail: vi.fn(),
+  listContractCenters: vi.fn(),
 }));
 
-import { getWarehouses, getCostCenters, getDimensions } from '@/lib/sapServiceLayer.js';
+import { getWarehouses } from '@/lib/sapServiceLayer.js';
+import { listContractCenters } from '@/lib/sapHana.js';
 
 describe('sapLookups normalization', () => {
   it('maps vendor row', () => {
@@ -93,10 +95,14 @@ describe('sapLookups normalization', () => {
     });
   });
 
-  it('maps dimension row', () => {
-    expect(
-      mapDimensionRow({ DimensionCode: 2, DimensionDescription: 'Contract' }),
-    ).toEqual({ code: 2, name: 'Contract' });
+  it('maps OPRC contract row', () => {
+    expect(mapOprcContractRow({ code: 'C0001', name: 'عقد الكوت', dimension: 1 })).toEqual({
+      value: 'C0001',
+      label: 'عقد الكوت',
+      code: 'C0001',
+      name: 'عقد الكوت',
+      dimension: 1,
+    });
   });
 });
 
@@ -151,60 +157,49 @@ describe('searchSapWarehouses', () => {
   });
 });
 
-describe('searchSapCostCenters (Contract dimension)', () => {
+describe('searchSapCostCenters (HANA OPRC Contract)', () => {
   beforeEach(() => {
     clearLookupCache();
-    getCostCenters.mockReset();
-    getDimensions.mockReset();
+    listContractCenters.mockReset();
     vi.unstubAllEnvs();
   });
 
-  it('returns only distribution rules for the Contract dimension', async () => {
-    getDimensions.mockResolvedValue({
-      value: [
-        { DimensionCode: 1, DimensionDescription: 'Department' },
-        { DimensionCode: 2, DimensionDescription: 'Contract' },
-      ],
-    });
-    getCostCenters.mockResolvedValue({
-      value: [
-        { FactorCode: 'D001', FactorDescription: 'Dept A', InWhichDimension: 1 },
-        { FactorCode: 'C0001', FactorDescription: 'عقد الكوت', InWhichDimension: 2 },
-        { FactorCode: 'C0002', FactorDescription: 'عقد بغداد', InWhichDimension: 2 },
-      ],
-    });
+  it('returns active OPRC contracts from HANA', async () => {
+    listContractCenters.mockResolvedValue([
+      { code: 'C0001', name: 'عقد الكوت', dimension: 1 },
+      { code: 'C0002', name: 'عقد بغداد', dimension: 1 },
+    ]);
 
     const items = await searchSapCostCenters('');
+    expect(listContractCenters).toHaveBeenCalledWith({ dimCode: 1, limit: 2000 });
     expect(items).toEqual([
       {
         value: 'C0001',
         label: 'عقد الكوت',
         code: 'C0001',
         name: 'عقد الكوت',
-        dimension: 2,
+        dimension: 1,
       },
       {
         value: 'C0002',
         label: 'عقد بغداد',
         code: 'C0002',
         name: 'عقد بغداد',
-        dimension: 2,
+        dimension: 1,
       },
     ]);
   });
 
-  it('uses SAP_COST_CENTER_DIMENSION_CODE when Dimensions lookup misses', async () => {
-    vi.stubEnv('SAP_COST_CENTER_DIMENSION_CODE', '1');
-    getDimensions.mockResolvedValue({ value: [] });
-    getCostCenters.mockResolvedValue({
-      value: [
-        { FactorCode: 'D001', FactorDescription: 'Dept A', InWhichDimension: 1 },
-        { FactorCode: 'C0001', FactorDescription: 'عقد', InWhichDimension: 2 },
-      ],
-    });
+  it('filters by query without a second HANA call', async () => {
+    listContractCenters.mockResolvedValue([
+      { code: 'C0001', name: 'عقد الكوت', dimension: 1 },
+      { code: 'C0002', name: 'عقد بغداد', dimension: 1 },
+    ]);
 
-    const items = await searchSapCostCenters('');
-    expect(items).toHaveLength(1);
-    expect(items[0].code).toBe('D001');
+    await searchSapCostCenters('');
+    const filtered = await searchSapCostCenters('الكوت');
+    expect(listContractCenters).toHaveBeenCalledTimes(1);
+    expect(filtered).toHaveLength(1);
+    expect(filtered[0].code).toBe('C0001');
   });
 });
