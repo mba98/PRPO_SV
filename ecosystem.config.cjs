@@ -3,10 +3,10 @@ module.exports = {
     {
       name: 'procurement-portal',
       script: 'node_modules/next/dist/bin/next',
-      args: 'start -p 5420 -H 0.0.0.0',
+      args: 'start -p 3015 -H 0.0.0.0',
       env: {
         NODE_ENV: 'production',
-        PORT: '5420',
+        PORT: '3015',
         // For internal HTTP (no TLS), set in .env.local: COOKIE_SECURE=false
       },
       instances: 1,

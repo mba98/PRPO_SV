@@ -1,18 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import {
-  DEV_DEFAULT_SAP_REQUESTER_CODE,
-  resolveDefaultSapRequesterCode,
-} from '@/lib/sap/sapRequesterConfig.js';
+import { resolveDefaultSapRequesterCode } from '@/lib/sap/sapRequesterConfig.js';
 
 describe('resolveDefaultSapRequesterCode', () => {
   const env = process.env;
 
   afterEach(() => {
     process.env = { ...env };
-  });
-
-  it('exports dev default code manager', () => {
-    expect(DEV_DEFAULT_SAP_REQUESTER_CODE).toBe('manager');
   });
 
   it('prefers SAP_REQUESTER_CODE_REQUESTER', () => {
@@ -22,18 +15,18 @@ describe('resolveDefaultSapRequesterCode', () => {
     expect(resolveDefaultSapRequesterCode()).toBe('other');
   });
 
-  it('falls back to DEFAULT_SAP_REQUESTER_CODE', () => {
+  it('falls back to DEFAULT_SAP_REQUESTER_CODE when explicitly set', () => {
     delete process.env.SAP_REQUESTER_CODE_REQUESTER;
-    process.env.DEFAULT_SAP_REQUESTER_CODE = 'manager';
+    process.env.DEFAULT_SAP_REQUESTER_CODE = 'EMP001';
     process.env.NODE_ENV = 'development';
-    expect(resolveDefaultSapRequesterCode()).toBe('manager');
+    expect(resolveDefaultSapRequesterCode()).toBe('EMP001');
   });
 
-  it('uses dev default manager when unset outside production', () => {
+  it('returns null when unset outside production (no hardcoded manager fallback)', () => {
     delete process.env.SAP_REQUESTER_CODE_REQUESTER;
     delete process.env.DEFAULT_SAP_REQUESTER_CODE;
     process.env.NODE_ENV = 'development';
-    expect(resolveDefaultSapRequesterCode()).toBe('manager');
+    expect(resolveDefaultSapRequesterCode()).toBeNull();
   });
 
   it('returns null in production without env', () => {
@@ -41,5 +34,12 @@ describe('resolveDefaultSapRequesterCode', () => {
     delete process.env.DEFAULT_SAP_REQUESTER_CODE;
     process.env.NODE_ENV = 'production';
     expect(resolveDefaultSapRequesterCode()).toBeNull();
+  });
+
+  it('does not invent portal username manager as a default', () => {
+    delete process.env.SAP_REQUESTER_CODE_REQUESTER;
+    delete process.env.DEFAULT_SAP_REQUESTER_CODE;
+    process.env.NODE_ENV = 'development';
+    expect(resolveDefaultSapRequesterCode()).not.toBe('manager');
   });
 });

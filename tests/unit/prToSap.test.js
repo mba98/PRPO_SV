@@ -8,7 +8,7 @@ import {
   SAP_PR_REQUIRED_DATE_FIELD,
   validatePrSapPayload,
 } from '@/lib/sap/mappers/prToSap';
-import { DEV_DEFAULT_SAP_REQUESTER_CODE } from '@/lib/sap/sapRequesterConfig.js';
+import { resolveDefaultSapRequesterCode } from '@/lib/sap/sapRequesterConfig.js';
 import { DEV_DEFAULT_WAREHOUSE_CODE } from '@/lib/sap/sapWarehouseConfig.js';
 
 const OBJECT_ID = '507f1f77bcf86cd799439011';
@@ -44,10 +44,17 @@ describe('prToSap mapper (Postman-aligned)', () => {
     expect(payload.ReqType).toBe(12);
   });
 
-  it('sends Requester=manager when configured', () => {
+  it('sends Requester from explicit sapRequesterCode mapping', () => {
+    const payload = mapPrToSap(postmanPr, {
+      requesterSapCode: 'VALID_SAP_CODE',
+      defaultRequesterCode: 'manager',
+    });
+    expect(payload.Requester).toBe('VALID_SAP_CODE');
+  });
+
+  it('sends Requester=manager only when that code is explicitly configured', () => {
     const payload = mapPrToSap(postmanPr, baseOptions);
     expect(payload.Requester).toBe('manager');
-    expect(DEV_DEFAULT_SAP_REQUESTER_CODE).toBe('manager');
   });
 
   it('sends RequriedDate at header level (SAP misspelled field)', () => {
@@ -148,6 +155,20 @@ describe('prToSap mapper (Postman-aligned)', () => {
     expect(payload.DocumentLines[1].CostingCode).toBe('CC-OPS');
   });
 
+  it('maps Contract label KUT001 unchanged to CostingCode (OcrCode)', () => {
+    const pr = {
+      ...postmanPr,
+      lines: [
+        {
+          ...postmanPr.lines[0],
+          costCenter: 'KUT001',
+        },
+      ],
+    };
+    const payload = mapPrToSap(pr, baseOptions);
+    expect(payload.DocumentLines[0].CostingCode).toBe('KUT001');
+  });
+
   it('does not send CostingCode when missing or invalid Project placeholder', () => {
     const pr = {
       ...postmanPr,
@@ -205,13 +226,24 @@ describe('prToSap mapper (Postman-aligned)', () => {
     });
   });
 
-  it('uses defaultRequesterCode manager when user sapRequesterCode is missing', () => {
+  it('uses explicit defaultRequesterCode when user sapRequesterCode is missing', () => {
     const pr = {
       ...postmanPr,
       requester: OBJECT_ID,
     };
-    const payload = mapPrToSap(pr, { defaultRequesterCode: 'manager' });
-    expect(payload.Requester).toBe('manager');
+    const payload = mapPrToSap(pr, { defaultRequesterCode: 'EMP001' });
+    expect(payload.Requester).toBe('EMP001');
+  });
+
+  it('omits Requester when mapping and default are both missing', () => {
+    const pr = {
+      ...postmanPr,
+      requester: OBJECT_ID,
+      requesterEmail: 'manager',
+    };
+    const payload = mapPrToSap(pr, {});
+    expect(payload.Requester).toBeUndefined();
+    expect(resolveDefaultSapRequesterCode()).toBeNull();
   });
 
   it('does not send MongoDB ObjectId as Requester', () => {
@@ -238,5 +270,13 @@ describe('prToSap mapper (Postman-aligned)', () => {
     const payload = mapPrToSap(postmanPr, baseOptions);
     const validation = validatePrSapPayload(postmanPr, payload, { requesterUsername: 'requester' });
     expect(validation.ok).toBe(true);
+  });
+
+  it('fails validation with clear requester mapping error when Requester omitted', () => {
+    const payload = mapPrToSap(postmanPr, {});
+    const validation = validatePrSapPayload(postmanPr, payload, { requesterUsername: 'manager' });
+    expect(validation.ok).toBe(false);
+    expect(validation.errors.join('; ')).toMatch(/not mapped to an SAP requester code/);
+    expect(validation.errors.join('; ')).toMatch(/user: manager/);
   });
 });
