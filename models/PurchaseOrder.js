@@ -20,6 +20,8 @@ const poLineSchema = new mongoose.Schema(
     uDelDate: Date,
     uRate: Number,
     sapPRBaseLine: Number,
+    /** Actual SAP PurchaseOrders DocumentLines[].LineNum after PO create — never sapPRBaseLine. */
+    sapPOLineNum: Number,
   },
   { _id: true },
 );

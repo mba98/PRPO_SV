@@ -64,9 +64,39 @@ describe('apReserveInvoiceToSap mapper', () => {
     expect(lines[1].relatedPOLineNum).toBe(1);
   });
 
-  it('skips PO lines without SAP LineNum', () => {
+  it('fails locally when SAP PO LineNum cannot be resolved safely', () => {
     const noSap = { ...po, sapResponse: null, lines: [{ itemCode: 'X', quantity: 1 }] };
-    expect(buildApriLinesFromPo(noSap)).toHaveLength(0);
+    expect(() => buildApriLinesFromPo(noSap)).toThrow(/unable to resolve SAP PO base line safely/);
+  });
+
+  it('prefers persisted sapPOLineNum over sapResponse ItemCode matching', () => {
+    const dupPo = {
+      sapPODocEntry: 127,
+      sapResponse: {
+        DocumentLines: [
+          { ItemCode: 'ITM0001524', LineNum: 0 },
+          { ItemCode: 'ITM0001524', LineNum: 1 },
+        ],
+      },
+      lines: [
+        {
+          _id: 'l0',
+          itemCode: 'ITM0001524',
+          quantity: 5305,
+          sapPRBaseLine: 0,
+          sapPOLineNum: 0,
+        },
+        {
+          _id: 'l1',
+          itemCode: 'ITM0001524',
+          quantity: 2000,
+          sapPRBaseLine: 0,
+          sapPOLineNum: 1,
+        },
+      ],
+    };
+    expect(resolvePoSapLineNum(dupPo, dupPo.lines[1], 1)).toBe(1);
+    expect(buildApriLinesFromPo(dupPo).map((l) => l.relatedPOLineNum)).toEqual([0, 1]);
   });
 
   it('produces the Postman-confirmed PurchaseInvoices payload', () => {
