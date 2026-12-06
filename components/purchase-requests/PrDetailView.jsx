@@ -8,6 +8,8 @@ import { useAuthStore } from '@/stores/authStore';
 import { PortalLoader, AnimatedStatusBadge, AnimatedTabs, Button } from '@/components/ui';
 import { useI18n } from '@/lib/hooks/useI18n';
 import { formatDocumentTotalAmount } from '@/lib/documentTotals.js';
+import { formatAmount } from '@/lib/formatAmount.js';
+import { displayVendorName } from '@/lib/vendorDisplay.js';
 import { usePortalDocument } from '@/lib/hooks/usePortalDocument';
 import { primePortalDocument } from '@/lib/documentClientCache';
 import { WorkflowStepper } from '@/components/workflow';
@@ -281,8 +283,8 @@ export default function PrDetailView({ id }) {
                   <th className="pb-2 pr-4">{detail.contract || detail.ocrCode}</th>
                   <th className="pb-2 pr-4">{detail.qty}</th>
                   <th className="pb-2 pr-4">{detail.uomCode}</th>
-                  <th className="pb-2 pr-4">{detail.unitPrice}</th>
-                  <th className="pb-2 pr-4">{detail.total}</th>
+                  <th className="min-w-[7.5rem] whitespace-nowrap pb-2 pr-4">{detail.unitPrice}</th>
+                  <th className="min-w-[7rem] whitespace-nowrap pb-2 pr-4">{detail.total}</th>
                   <th className="pb-2">{detail.vendor}</th>
                 </tr>
               </thead>
@@ -298,9 +300,13 @@ export default function PrDetailView({ id }) {
                     <td className="py-2 pr-4">{line.costCenter || '—'}</td>
                     <td className="py-2 pr-4">{line.quantity}</td>
                     <td className="py-2 pr-4">{line.uomCode || line.uom || '—'}</td>
-                    <td className="py-2 pr-4">{line.estimatedUnitPrice ?? '—'}</td>
-                    <td className="py-2 pr-4">{line.estimatedTotal ?? '—'}</td>
-                    <td className="py-2">{line.vendor || '—'}</td>
+                    <td className="min-w-[7.5rem] whitespace-nowrap py-2 pr-4">
+                      {formatAmount(line.estimatedUnitPrice)}
+                    </td>
+                    <td className="min-w-[7rem] whitespace-nowrap py-2 pr-4">
+                      {formatAmount(line.estimatedTotal)}
+                    </td>
+                    <td className="py-2">{displayVendorName(line)}</td>
                   </tr>
                 ))}
               </tbody>

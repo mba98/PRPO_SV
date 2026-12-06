@@ -9,6 +9,7 @@ import { PortalLoader, AnimatedStatusBadge, Button } from '@/components/ui';
 import { useI18n } from '@/lib/hooks/useI18n';
 import { buildPoDraftFromPr } from '@/lib/poFromPrDraft.js';
 import { getPoExchangeRateSubmitBlocker } from '@/lib/poCurrency.js';
+import { displayVendorName } from '@/lib/vendorDisplay.js';
 
 function formatTemplate(template, vars) {
   return Object.entries(vars).reduce(
@@ -292,7 +293,7 @@ export default function ApprovedForPoManager() {
                     <ul className="mt-1 space-y-0.5">
                       {selected.existingPOs.map((o) => (
                         <li key={o.id}>
-                          {o.portalPONumber} — {o.vendor} ({o.status})
+                          {o.portalPONumber} — {displayVendorName(o)} ({o.status})
                         </li>
                       ))}
                     </ul>

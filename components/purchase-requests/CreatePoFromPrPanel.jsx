@@ -10,6 +10,7 @@ import { Button } from '@/components/ui';
 import { useI18n } from '@/lib/hooks/useI18n';
 import { buildPoDraftFromPr } from '@/lib/poFromPrDraft.js';
 import { getPoExchangeRateSubmitBlocker } from '@/lib/poCurrency.js';
+import { displayVendorName } from '@/lib/vendorDisplay.js';
 
 /**
  * Create portal PO from an SAP-created PR — vendor first, then full editable draft.
@@ -284,7 +285,7 @@ export default function CreatePoFromPrPanel({ pr, compact = false }) {
               <Link href={`/purchase-orders/${o.id}`} className="text-primary hover:underline">
                 {o.portalPONumber}
               </Link>{' '}
-              — {o.vendor} ({o.status})
+              — {displayVendorName(o)} ({o.status})
             </li>
           ))}
         </ul>

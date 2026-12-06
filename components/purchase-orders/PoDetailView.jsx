@@ -8,6 +8,8 @@ import { useAuthStore } from '@/stores/authStore';
 import { PortalLoader, AnimatedStatusBadge, AnimatedTabs, Button } from '@/components/ui';
 import { useI18n } from '@/lib/hooks/useI18n';
 import { formatDocumentTotalAmount } from '@/lib/documentTotals.js';
+import { formatAmount } from '@/lib/formatAmount.js';
+import { displayVendorName } from '@/lib/vendorDisplay.js';
 import { usePortalDocument } from '@/lib/hooks/usePortalDocument';
 import { primePortalDocument } from '@/lib/documentClientCache';
 import { WorkflowStepper } from '@/components/workflow';
@@ -235,7 +237,7 @@ export default function PoDetailView({ id }) {
         <>
           <section className="card grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {[
-              [detail.vendor, po.vendor],
+              [detail.vendor, displayVendorName(po)],
               [detail.department, po.department],
               [detail.project, po.project || '—'],
               [detail.currency, po.docCurrency || null],
@@ -277,12 +279,12 @@ export default function PoDetailView({ id }) {
                 <tr>
                   <th className="pb-2 pr-4">{detail.item}</th>
                   <th className="pb-2 pr-4">{detail.qty}</th>
-                  <th className="pb-2 pr-4">{detail.unitPrice}</th>
+                  <th className="min-w-[7.5rem] whitespace-nowrap pb-2 pr-4">{detail.unitPrice}</th>
                   <th className="pb-2 pr-4">{detail.uomCode}</th>
                   <th className="pb-2 pr-4">{detail.warehouse}</th>
                   <th className="pb-2 pr-4">{detail.project}</th>
                   <th className="pb-2 pr-4">{detail.contract || detail.ocrCode}</th>
-                  <th className="pb-2">{detail.total}</th>
+                  <th className="min-w-[7rem] whitespace-nowrap pb-2">{detail.total}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -293,13 +295,15 @@ export default function PoDetailView({ id }) {
                       <span className="ml-2 text-muted-foreground">{line.itemName}</span>
                     </td>
                     <td className="py-2 pr-4">{line.quantity}</td>
-                    <td className="py-2 pr-4">{line.unitPrice ?? '—'}</td>
+                    <td className="min-w-[7.5rem] whitespace-nowrap py-2 pr-4">
+                      {formatAmount(line.unitPrice)}
+                    </td>
                     <td className="py-2 pr-4">{line.uomCode || line.uom || '—'}</td>
                     <td className="py-2 pr-4">{line.warehouseCode || '—'}</td>
                     <td className="py-2 pr-4">{line.projectCode || po.project || '—'}</td>
                     <td className="py-2 pr-4">{line.costCenter || '—'}</td>
-                    <td className="py-2">
-                      {line.lineTotal != null && line.lineTotal !== '' ? line.lineTotal : '—'}
+                    <td className="min-w-[7rem] whitespace-nowrap py-2">
+                      {formatAmount(line.lineTotal)}
                     </td>
                   </tr>
                 ))}

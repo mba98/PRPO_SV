@@ -23,6 +23,8 @@ import {
   recalcPoLineTotal,
   sumPoLineTotals,
 } from '@/lib/poFormUtils.js';
+import { formatAmount } from '@/lib/formatAmount.js';
+import { displayVendorName } from '@/lib/vendorDisplay.js';
 
 export default function PoBusinessFields({
   header,
@@ -148,7 +150,14 @@ export default function PoBusinessFields({
                 }}
               />
             ) : (
-              <Input className={PO_COMPACT_INPUT} readOnly value={header.vendor} />
+              <Input
+                className={PO_COMPACT_INPUT}
+                readOnly
+                value={displayVendorName({
+                  vendor: header.vendor,
+                  vendorName: header.vendorLabel || header.vendorName,
+                })}
+              />
             )}
           </FormField>
           <FormField label={t.docCurrency}>
@@ -271,7 +280,7 @@ export default function PoBusinessFields({
         </FormField>
         {showDocumentTotal && (
           <p className="mt-3 text-sm font-semibold text-foreground">
-            {t.documentTotal}: {documentTotal.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+            {t.documentTotal}: {formatAmount(documentTotal, { empty: '0' })}
           </p>
         )}
       </section>
@@ -412,9 +421,7 @@ export default function PoBusinessFields({
                     <span className="lg:hidden text-xs font-normal text-muted-foreground">
                       {t.total}:{' '}
                     </span>
-                    {line.lineTotal !== '' && line.lineTotal != null
-                      ? line.lineTotal
-                      : '—'}
+                    {formatAmount(line.lineTotal)}
                   </p>
                 </div>
               </div>

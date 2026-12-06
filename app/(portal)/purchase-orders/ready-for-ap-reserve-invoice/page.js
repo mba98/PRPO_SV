@@ -8,6 +8,7 @@ import { apiFetch } from '@/lib/apiClient';
 import { useAuthStore } from '@/stores/authStore';
 import { PortalLoader, AnimatedStatusBadge, AnimatedTableContainer, Button } from '@/components/ui';
 import { useI18n } from '@/lib/hooks/useI18n';
+import { displayVendorName } from '@/lib/vendorDisplay.js';
 
 export default function ReadyForApriPage() {
   const { common, po: poI18n } = useI18n();
@@ -98,7 +99,7 @@ export default function ReadyForApriPage() {
                     </Link>
                   </td>
                   <td>{po.sapPODocNum}</td>
-                  <td>{po.vendor}</td>
+                  <td>{displayVendorName(po)}</td>
                   <td>
                     <AnimatedStatusBadge status={po.status} />
                   </td>

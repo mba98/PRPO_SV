@@ -19,7 +19,7 @@ export default function PoEditForm({ po, onSaved, onCancel }) {
 
   const [header, setHeader] = useState({
     vendor: po.vendor || '',
-    vendorLabel: po.vendor || '',
+    vendorLabel: po.vendorName || po.vendor || '',
     postingDate: toPoDateInput(po.postingDate),
     documentDate: toPoDateInput(po.documentDate),
     requiredDate: toPoDateInput(po.requiredDate),

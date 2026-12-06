@@ -17,6 +17,7 @@ import ApprovalHistoryDrawer from '@/components/approval-history/ApprovalHistory
 import { useI18n } from '@/lib/hooks/useI18n';
 import { FilterBar, Button } from '@/components/ui';
 import { PO_PENDING_TAB_PERMISSIONS } from '@/lib/poPermissions.js';
+import { displayVendorName } from '@/lib/vendorDisplay.js';
 
 const EMPTY_FILTERS = {
   q: '',
@@ -245,7 +246,7 @@ export default function PoListManager() {
                       </Link>
                     </td>
                     <td>{row.relatedPRNumber || '—'}</td>
-                    <td>{row.vendor}</td>
+                    <td>{displayVendorName(row)}</td>
                     <td>
                       <AnimatedStatusBadge status={row.status} />
                     </td>

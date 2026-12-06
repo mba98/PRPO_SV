@@ -11,6 +11,8 @@ import CommentsPanel from '@/components/comments/CommentsPanel';
 import ApprovalTimeline from '@/components/approval-history/ApprovalTimeline';
 import { useI18n } from '@/lib/hooks/useI18n';
 import { formatDocumentTotalAmount } from '@/lib/documentTotals.js';
+import { formatAmount } from '@/lib/formatAmount.js';
+import { displayVendorName } from '@/lib/vendorDisplay.js';
 import { usePortalDocument } from '@/lib/hooks/usePortalDocument';
 import { primePortalDocument } from '@/lib/documentClientCache';
 import {
@@ -64,7 +66,7 @@ function isSapCreatableStatus(status) {
 }
 
 export default function ApriDetailView({ id }) {
-  const { common, detail, apri: apriI18n, locale } = useI18n();
+  const { common, detail, apri: apriI18n } = useI18n();
   const hasPermission = useAuthStore((s) => s.hasPermission);
   const userId = useAuthStore((s) => s.user?.id);
   const { doc: apri, loading, error, refresh, setDocument } = usePortalDocument(
@@ -501,17 +503,14 @@ export default function ApriDetailView({ id }) {
         <>
           <section className="card grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {[
-              [detail.vendor, apri.vendor],
+              [detail.vendor, displayVendorName(apri)],
               [detail.relatedPo, apri.relatedPONumber],
               [detail.sapPoDocEntry, apri.relatedSAPPODocEntry],
               [detail.sapPoDocNum, apri.relatedSAPPODocNum],
               [detail.sapApDocNum, apri.sapAPDocNum],
               [detail.sapApDocEntry, apri.sapAPDocEntry],
               canViewFinancials && displayDocumentTotal != null
-                ? [
-                    detail.total,
-                    displayDocumentTotal.toLocaleString(locale === 'ar' ? 'ar' : 'en'),
-                  ]
+                ? [detail.total, formatDocumentTotalAmount(displayDocumentTotal)]
                 : null,
             ]
               .filter(Boolean)
@@ -568,7 +567,9 @@ export default function ApriDetailView({ id }) {
                   <th className="pb-2 pr-4">{detail.uomCode}</th>
                   <th className="pb-2 pr-4">{detail.project}</th>
                   <th className="pb-2 pr-4">{detail.contract || detail.ocrCode}</th>
-                  {canViewFinancials && <th className="pb-2">{detail.total}</th>}
+                  {canViewFinancials && (
+                    <th className="min-w-[7rem] whitespace-nowrap pb-2">{detail.total}</th>
+                  )}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -627,7 +628,9 @@ export default function ApriDetailView({ id }) {
                       <td className="py-2 pr-4">{line.projectCode || '—'}</td>
                       <td className="py-2 pr-4">{line.costCenter || '—'}</td>
                       {canViewFinancials && (
-                        <td className="py-2">{displayTotal ?? '—'}</td>
+                        <td className="min-w-[7rem] whitespace-nowrap py-2">
+                          {formatAmount(displayTotal)}
+                        </td>
                       )}
                     </tr>
                   );

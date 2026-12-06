@@ -15,10 +15,11 @@ import CreateItemModal from './CreateItemModal';
 import { fetchSapItemDetails, mapItemDetailsToLinePatch } from '@/lib/itemLineSelection';
 import { parseNumberAllowZero } from '@/lib/numberParsing.js';
 import { sumPrDocumentTotal, formatDocumentTotalAmount } from '@/lib/documentTotals.js';
+import { formatAmount } from '@/lib/formatAmount.js';
 
 const COMPACT_INPUT = 'input-field-compact';
 const LINE_GRID =
-  'lg:grid-cols-[2rem_minmax(8rem,1.2fr)_minmax(6rem,1fr)_minmax(7rem,1fr)_minmax(7rem,1fr)_minmax(5rem,0.8fr)_4.5rem_5.5rem_minmax(11.25rem,1.2fr)_4.5rem_2.5rem]';
+  'lg:grid-cols-[2rem_minmax(8rem,1.2fr)_minmax(6rem,1fr)_minmax(7rem,1fr)_minmax(7rem,1fr)_minmax(5rem,0.8fr)_4.5rem_minmax(7.5rem,0.95fr)_minmax(11.25rem,1.2fr)_4.5rem_2.5rem]';
 
 function toDateInput(value) {
   if (!value) return '';
@@ -37,7 +38,7 @@ function mapLineFromPr(line, headerProject = '') {
     ugpEntry: '',
     ugpName: line.uom || line.uomCode || '',
     vendor: line.vendor || '',
-    vendorLabel: line.vendor || '',
+    vendorLabel: line.vendorName || line.vendor || '',
     warehouseCode: line.warehouseCode || '',
     warehouseLabel: line.warehouseCode || '',
     projectCode: line.projectCode || headerProject || '',
@@ -435,7 +436,11 @@ export default function PrEditForm({ pr, onSaved, onCancel }) {
                 </FormField>
                 <FormField>
                   <span className="mb-1 block text-xs text-muted-foreground">{t.total}</span>
-                  <input className={`${COMPACT_INPUT} bg-muted`} readOnly value={line.estimatedTotal} />
+                  <input
+                    className={`${COMPACT_INPUT} bg-muted`}
+                    readOnly
+                    value={formatAmount(line.estimatedTotal, { empty: '' })}
+                  />
                 </FormField>
               </div>
             </div>

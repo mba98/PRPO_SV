@@ -16,6 +16,7 @@ import {
 import { useI18n } from '@/lib/hooks/useI18n';
 import ListPagination from '@/components/lists/ListPagination';
 import ApprovalHistoryDrawer from '@/components/approval-history/ApprovalHistoryDrawer';
+import { displayVendorName } from '@/lib/vendorDisplay.js';
 
 const STATUS_OPTIONS = [
   '',
@@ -228,7 +229,7 @@ export default function ApriListManager() {
                       </Link>
                     </td>
                     <td>{row.relatedPONumber}</td>
-                    <td>{row.vendor}</td>
+                    <td>{displayVendorName(row)}</td>
                     <td className="font-mono-ltr font-mono text-xs">{row.sapAPDocNum || '—'}</td>
                     <td>
                       <AnimatedStatusBadge status={row.status} />

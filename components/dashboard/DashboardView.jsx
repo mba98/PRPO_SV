@@ -13,6 +13,7 @@ import { useI18n } from '@/lib/hooks/useI18n';
 import { formatDate } from '@/lib/formatDate';
 import { APRI_VIEW_PERMISSIONS } from '@/lib/permissions.js';
 import { PO_VIEW_PERMISSIONS } from '@/lib/poPermissions.js';
+import { displayVendorName } from '@/lib/vendorDisplay.js';
 
 function RecentTable({ title, rows, columns, emptyMessage }) {
   return (
@@ -238,7 +239,7 @@ export default function DashboardView() {
                 {
                   key: 'vendor',
                   label: common.vendor,
-                  render: (r) => r.vendor || '—',
+                  render: (r) => displayVendorName(r),
                 },
               ]}
             />
