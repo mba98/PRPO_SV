@@ -1103,3 +1103,30 @@ Then restart the Next.js dev/prod server so the new env values are loaded.
 |---------|--------|
 | `npm run lint` | Pass |
 | `npm test` | Pass — 319 tests, 60 files |
+
+---
+
+## Database transfer: Atlas → offline local MongoDB (2026-12-06)
+
+The production server cannot reach MongoDB Atlas, so the database is moved through a single file.
+
+### Files
+
+- `lib/mongoTransfer.js` — file format (gzip, one canonical EJSON record per line: header with collection options and indexes, documents in natural order, footer with counts), reader/writer, file checker, import target resolution (cloud URIs always refused).
+- `scripts/mongo-transfer/export-cloud.js` (`npm run db:export-cloud`) — read-only export of the whole database, writes to `*.partial` then renames, re-reads and verifies counts against the cloud.
+- `scripts/mongo-transfer/import-local.js` (`npm run db:import-local`) — validates the whole file before touching the database, asks before replacing collections that hold data (`--drop` to skip the prompt), inserts in original order, recreates indexes and views, verifies counts and index names.
+- `mongo-import-local.bat` — Windows double-click wrapper (CRLF, enforced by `.gitattributes`).
+- `mongo-export/` added to `.gitignore` (contains real data).
+- `tests/unit/mongoTransfer.test.js` — 22 tests (BSON type round-trip, truncated/invalid files, interrupted export, target resolution).
+
+### First export
+
+`prpo_sv` from Atlas (MongoDB 8.0): 19 collections, 2607 documents, 0.87 MB — counts in the file match the cloud.
+
+### Commands run
+
+| Command | Result |
+|---------|--------|
+| `npm run lint` | Pass |
+| `npm test` | 1099 passed, 8 failed / 21 files failed — same failures on the clean tree before this change (`odbc` native module does not load on this Mac, plus 3 PO email and 5 PR tests); new tests all pass |
+| Import end-to-end against a real MongoDB | Not run here — to be verified on the server |

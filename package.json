@@ -19,6 +19,8 @@
     "seed:users": "node seed/users.js",
     "seed:settings": "node seed/settings.js",
     "db:check": "node scripts/check-mongodb.js",
+    "db:export-cloud": "node scripts/mongo-transfer/export-cloud.js",
+    "db:import-local": "node scripts/mongo-transfer/import-local.js",
     "migrate:approval-matrix-policy": "node scripts/migrate-approval-matrix-completion-policy.js",
     "migrate:apri-status-keys": "node scripts/migrate-apri-status-keys.js",
     "migrate:apri-sap-permission": "node scripts/migrate-apri-sap-permission.js",

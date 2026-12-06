@@ -34,3 +34,6 @@ yarn-error.log*
 # typescript (not used)
 *.tsbuildinfo
 next-env.d.ts
+
+# MongoDB transfer exports (real data — copy to the server manually, never commit)
+/mongo-export/
