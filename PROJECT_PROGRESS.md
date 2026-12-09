@@ -1177,3 +1177,10 @@ Run once on the server after pulling: `npm run migrate:item-cost-permission` (ad
 - Line items no longer overlap or spill out of the card. The single-row grid needed ~1,450px, more than most screens have beside the sidebar. Each line is now two rows (item details, then Qty / UoM / Unit price / Item cost / Total), laid out by the card's own width with CSS container queries (`.line-card` / `.line-fields` in `app/globals.css`, classes in `lib/lineItemLayout.js`). The same layout is used on PR create, PR edit and PO lines.
 - Checked in a local browser preview at 375, 768, 1024, 1280, 1440, 1920 and 2560px: no overlapping fields, nothing outside the card, no horizontal page scroll.
 - `npm run lint` pass; `npm test` 1130 passed, same 8 pre-existing failures; `npm run build` compiles (page-data step needs odbc, dev Mac only).
+
+## Fix: production site returned 500 on every page (2026-12-09)
+
+- **What happened:** the public site (port 3015) answered every request with 500. The server's `.next` folder held both the production build (`next build`, served by `next start` under pm2) and `next dev` output (`react-refresh.js`, `static/development/_buildManifest.js`). A dev server running in the same project folder had overwritten the production build after it was built.
+- **Fix:** `next.config.js` now exports a phase function. `next dev` builds into `.next-dev`; `next build` and `next start` keep `.next`. A dev server in the production folder can no longer break the live site. `.next-dev` is in `.gitignore` and `.prettierignore`.
+- **Server, once after pulling:** stop any `next dev` / `npm run dev` running in the project folder, then `npm run build` (it clears `.next` first) and restart pm2.
+- **Checked:** `next dev` compiled and served `/login` (200) with 0 files changed in `.next`; `next build` wrote to `.next` and left `.next-dev` alone (compiles; page-data step needs odbc, dev Mac only); `npm test` 1140 passed, same 8 pre-existing failures; new `tests/unit/nextConfigDistDir.test.js`.
