@@ -10,6 +10,8 @@ import WarehouseSelect from '@/components/lookups/WarehouseSelect';
 import ProjectSelect from '@/components/lookups/ProjectSelect';
 import CostCenterSelect from '@/components/lookups/CostCenterSelect';
 import LineUomDisplay from '@/components/lookups/LineUomDisplay';
+import LinePriceNotes from '@/components/lookups/LinePriceNotes';
+import { useItemPriceInfo } from '@/lib/hooks/useItemPriceInfo.js';
 import { DateInput, FormField, Button } from '@/components/ui';
 import CreateItemModal from './CreateItemModal';
 import { fetchSapItemDetails, mapItemDetailsToLinePatch } from '@/lib/itemLineSelection';
@@ -100,6 +102,7 @@ export default function PrEditForm({ pr, onSaved, onCancel }) {
       ? (pr.lines || []).map((line) => mapLineFromPr(line, pr.project || ''))
       : [mapLineFromPr({}, pr.project || '')],
   );
+  const itemPrices = useItemPriceInfo(lines.map((line) => line.itemCode));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
@@ -443,6 +446,12 @@ export default function PrEditForm({ pr, onSaved, onCancel }) {
                   />
                 </FormField>
               </div>
+              <LinePriceNotes
+                className="mt-2"
+                priceInfo={itemPrices.items[line.itemCode]}
+                price={line.estimatedUnitPrice}
+                localCurrency={itemPrices.localCurrency}
+              />
             </div>
           ))}
         </div>

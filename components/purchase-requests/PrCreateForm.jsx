@@ -16,6 +16,8 @@ import WarehouseSelect from '@/components/lookups/WarehouseSelect';
 import ProjectSelect from '@/components/lookups/ProjectSelect';
 import CostCenterSelect from '@/components/lookups/CostCenterSelect';
 import LineUomDisplay from '@/components/lookups/LineUomDisplay';
+import LinePriceNotes from '@/components/lookups/LinePriceNotes';
+import { useItemPriceInfo } from '@/lib/hooks/useItemPriceInfo.js';
 import AttachmentDropzone from '@/components/attachments/AttachmentDropzone';
 import { DateInput, FormField } from '@/components/ui';
 import CreateItemModal from './CreateItemModal';
@@ -94,6 +96,7 @@ export default function PrCreateForm() {
     remarks: '',
   });
   const [lines, setLines] = useState([EMPTY_LINE()]);
+  const itemPrices = useItemPriceInfo(lines.map((line) => line.itemCode));
   const [files, setFiles] = useState([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -532,6 +535,12 @@ export default function PrCreateForm() {
                   </button>
                 </div>
               </div>
+              <LinePriceNotes
+                className="mt-2"
+                priceInfo={itemPrices.items[line.itemCode]}
+                price={line.estimatedUnitPrice}
+                localCurrency={itemPrices.localCurrency}
+              />
             </div>
           ))}
         </div>

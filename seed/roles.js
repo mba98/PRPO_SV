@@ -13,7 +13,7 @@ export const DEFAULT_ROLES = [
   },
   {
     name: 'WHS Approver',
-    permissions: ['pr.view', 'pr.approve.whs', 'apri.view', 'apri.approve.whs'],
+    permissions: ['pr.view', 'pr.approve.whs', 'apri.view', 'apri.approve.whs', 'items.cost.view'],
   },
   {
     name: 'Project Manager',

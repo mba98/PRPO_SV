@@ -101,7 +101,11 @@ describe('sap HANA SQL builders', () => {
     expect(sql).toContain('AS "uomCode"');
     expect(sql).toContain('AS "ugpEntry"');
     expect(sql).toContain('AS "uom"');
-    expect(sql).toContain('AS "price"');
+    expect(sql).toContain('T0."AvgPrice" AS "itemCost"');
+    expect(sql).toContain('T0."LastPurPrc" AS "lastPurchasePrice"');
+    expect(sql).toContain('T0."LastPurCur" AS "lastPurchaseCurrency"');
+    expect(sql).toContain('T0."LastPurDat" AS "lastPurchaseDate"');
+    expect(sql).not.toContain('AS "price"');
   });
 
   it('builds CRD13-only vendor currency SQL', () => {

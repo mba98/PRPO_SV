@@ -8,6 +8,8 @@ import VendorSelect from '@/components/lookups/VendorSelect';
 import WarehouseSelect from '@/components/lookups/WarehouseSelect';
 import LineUomDisplay from '@/components/lookups/LineUomDisplay';
 import ItemSearchInput from '@/components/lookups/ItemSearchInput';
+import LinePriceNotes from '@/components/lookups/LinePriceNotes';
+import { useItemPriceInfo } from '@/lib/hooks/useItemPriceInfo.js';
 import { DateInput, FormField, Input, Button } from '@/components/ui';
 import { fetchSapItemDetails, mapItemDetailsToLinePatch } from '@/lib/itemLineSelection';
 import {
@@ -41,6 +43,7 @@ export default function PoBusinessFields({
   const t = poI18n.edit;
   const c = poI18n.create;
   const [lineDetailLoading, setLineDetailLoading] = useState({});
+  const itemPrices = useItemPriceInfo(lines.map((line) => line.itemCode));
 
   const vendorCode = String(header?.vendor || '').trim();
   const { vendorCurrencyConfig, currencyLoading, currencyError } = useVendorCurrencyConfig(
@@ -425,6 +428,14 @@ export default function PoBusinessFields({
                   </p>
                 </div>
               </div>
+              <LinePriceNotes
+                className="mt-2"
+                priceInfo={itemPrices.items[line.itemCode]}
+                price={line.unitPrice}
+                docCurrency={header.docCurrency}
+                docRate={header.docRate}
+                localCurrency={localCurrency || itemPrices.localCurrency}
+              />
             </div>
           ))}
         </div>

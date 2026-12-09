@@ -14,6 +14,9 @@ import { usePortalDocument } from '@/lib/hooks/usePortalDocument';
 import { primePortalDocument } from '@/lib/documentClientCache';
 import { WorkflowStepper } from '@/components/workflow';
 import PoEditForm from '@/components/purchase-orders/PoEditForm';
+import LinePriceNotes from '@/components/lookups/LinePriceNotes';
+import { useItemPriceInfo } from '@/lib/hooks/useItemPriceInfo.js';
+import { userCanViewItemCost } from '@/lib/itemPrices.js';
 import AttachmentPanel from '@/components/attachments/AttachmentPanel';
 import CommentsPanel from '@/components/comments/CommentsPanel';
 import ApprovalTimeline from '@/components/approval-history/ApprovalTimeline';
@@ -27,6 +30,11 @@ export default function PoDetailView({ id }) {
   const hasAnyPermission = useAuthStore((s) => s.hasAnyPermission);
   const userId = useAuthStore((s) => s.user?.id);
   const { doc: po, loading, error, refresh, setDocument } = usePortalDocument('PO', id, 'PoDetailView');
+  const currentUser = useAuthStore((s) => s.user);
+  const canViewItemCost = userCanViewItemCost(currentUser);
+  const itemPrices = useItemPriceInfo((po?.lines || []).map((line) => line.itemCode), {
+    enabled: canViewItemCost,
+  });
   const [retryingSap, setRetryingSap] = useState(false);
   const [resubmitting, setResubmitting] = useState(false);
   const [actionError, setActionError] = useState('');
@@ -293,6 +301,12 @@ export default function PoDetailView({ id }) {
                     <td className="py-2 pr-4">
                       <span className="font-medium">{line.itemCode}</span>
                       <span className="ml-2 text-muted-foreground">{line.itemName}</span>
+                      <LinePriceNotes
+                        className="mt-1"
+                        showPriceWarning={false}
+                        priceInfo={itemPrices.items[line.itemCode]}
+                        localCurrency={itemPrices.localCurrency}
+                      />
                     </td>
                     <td className="py-2 pr-4">{line.quantity}</td>
                     <td className="min-w-[7.5rem] whitespace-nowrap py-2 pr-4">

@@ -133,7 +133,7 @@ describe('sapItems search helper', () => {
     });
   });
 
-  it('mapItemDetailRow maps price, UoM group, and warehouse from SQL aliases', () => {
+  it('mapItemDetailRow maps UoM group and warehouse from SQL aliases (no prices)', () => {
     expect(
       mapItemDetailRow({
         itemCode: 'A1',
@@ -142,12 +142,11 @@ describe('sapItems search helper', () => {
         uom: 'Manual',
         warehouseCode: 'KRA004',
         warehouseName: 'Main Warehouse',
-        price: 100,
+        itemCost: 100,
       }),
     ).toEqual({
       itemCode: 'A1',
       itemName: 'Widget',
-      price: 100,
       ugpEntry: 1,
       uom: 'Manual',
       uomCode: undefined,

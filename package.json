@@ -27,6 +27,7 @@
     "migrate:apri-matrix-whs-permission": "node scripts/migrate-apri-matrix-whs-permission.js",
     "migrate:local-purchase": "node scripts/migrate-local-purchase.js",
     "migrate:po-email-groups": "node scripts/migrate-po-email-groups.js",
+    "migrate:item-cost-permission": "node scripts/migrate-item-cost-permission.js",
     "cleanup:test-data": "node scripts/cleanup-test-transaction-data.js",
     "preflight:approval-matrix": "node scripts/preflight-approval-matrix.js",
     "export:sap-references": "node scripts/export-sap-references.js",

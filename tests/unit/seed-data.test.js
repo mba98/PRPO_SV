@@ -29,7 +29,13 @@ describe('seed data definitions', () => {
     ]);
 
     const whs = DEFAULT_ROLES.find((r) => r.name === 'WHS Approver');
-    expect(whs.permissions).toEqual(['pr.view', 'pr.approve.whs', 'apri.view', 'apri.approve.whs']);
+    expect(whs.permissions).toEqual([
+      'pr.view',
+      'pr.approve.whs',
+      'apri.view',
+      'apri.approve.whs',
+      'items.cost.view',
+    ]);
     expect(whs.permissions).not.toContain('view.all');
     expect(whs.permissions).not.toContain('po.approve.pm');
 

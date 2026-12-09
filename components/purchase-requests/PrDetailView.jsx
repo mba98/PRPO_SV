@@ -18,6 +18,9 @@ import AttachmentPanel from '@/components/attachments/AttachmentPanel';
 import CommentsPanel from '@/components/comments/CommentsPanel';
 import ApprovalTimeline from '@/components/approval-history/ApprovalTimeline';
 import PrEditForm from '@/components/purchase-requests/PrEditForm';
+import LinePriceNotes from '@/components/lookups/LinePriceNotes';
+import { useItemPriceInfo } from '@/lib/hooks/useItemPriceInfo.js';
+import { userCanViewItemCost } from '@/lib/itemPrices.js';
 
 export default function PrDetailView({ id }) {
   const { common, detail, pr: prI18n } = useI18n();
@@ -26,6 +29,11 @@ export default function PrDetailView({ id }) {
   const hasPermission = useAuthStore((s) => s.hasPermission);
   const userId = useAuthStore((s) => s.user?.id);
   const { doc: pr, loading, error, refresh, setDocument } = usePortalDocument('PR', id, 'PrDetailView');
+  const currentUser = useAuthStore((s) => s.user);
+  const canViewItemCost = userCanViewItemCost(currentUser);
+  const itemPrices = useItemPriceInfo((pr?.lines || []).map((line) => line.itemCode), {
+    enabled: canViewItemCost,
+  });
   const [retryingSap, setRetryingSap] = useState(false);
   const [resubmitting, setResubmitting] = useState(false);
   const [actionError, setActionError] = useState('');
@@ -294,6 +302,12 @@ export default function PrDetailView({ id }) {
                     <td className="py-2 pr-4">
                       <span className="font-medium">{line.itemCode}</span>
                       <span className="ml-2 text-muted-foreground">{line.itemName}</span>
+                      <LinePriceNotes
+                        className="mt-1"
+                        showPriceWarning={false}
+                        priceInfo={itemPrices.items[line.itemCode]}
+                        localCurrency={itemPrices.localCurrency}
+                      />
                     </td>
                     <td className="py-2 pr-4">{line.warehouseCode || '—'}</td>
                     <td className="py-2 pr-4">{line.projectCode || pr.project || '—'}</td>

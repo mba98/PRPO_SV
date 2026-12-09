@@ -1130,3 +1130,43 @@ The production server cannot reach MongoDB Atlas, so the database is moved throu
 | `npm run lint` | Pass |
 | `npm test` | 1099 passed, 8 failed / 21 files failed — same failures on the clean tree before this change (`odbc` native module does not load on this Mac, plus 3 PO email and 5 PR tests); new tests all pass |
 | Import end-to-end against a real MongoDB | Not run here — to be verified on the server |
+
+---
+
+## Purchase price warning + Item Cost visibility (2026-12-09)
+
+Requested by Laith Falah; scope confirmed by Ali.
+
+### 1. Purchase price warning (all users, PR and PO)
+
+- When a PR or PO line's price is higher than the item's **last purchase price** (SAP Item Master Data `OITM.LastPurPrc` / `LastPurCur` / `LastPurDat`), a warning shows under the line with the last price and date. Warning only — saving and approval are not blocked.
+- Compared in local currency: a PO in another currency is converted with the PO exchange rate; a last purchase in another currency is converted at the SAP rate of the purchase date. If either side cannot be converted, no warning.
+- Shown on PR create/edit and PO create-from-PR/edit (`PoBusinessFields`), for every line with an item code (including lines carried from the PR).
+
+### 2. Item Cost (warehouse team only)
+
+- New permission `items.cost.view` (group `items`). Default role: **WHS Approver**. Admin sees it through `system.super_admin`.
+- Item Cost = SAP Item Master Data `OITM.AvgPrice`. Shown under the item on PR/PO forms and the PR/PO detail line tables, only when the API returned it.
+- The API strips `itemCost` for users without the permission (`/api/sap/items/[itemCode]/details` and the new `/api/sap/items/price-info`).
+- The price field is no longer prefilled with Item Cost (that showed the cost to everyone); it is prefilled with the last purchase price instead.
+
+### Files
+
+- `lib/itemPrices.js` (pure helpers), `lib/itemPriceInfoService.js` (HANA + rates), `lib/hooks/useItemPriceInfo.js`, `components/lookups/LinePriceNotes.jsx`
+- `app/api/sap/items/price-info/route.js` (new), `app/api/sap/items/[itemCode]/details/route.js`
+- `lib/sap/hanaSql.js`, `lib/sapHana.js`, `lib/sapItems.js`, `lib/itemLineSelection.js`, `lib/validators/sapLookup.js`
+- PR/PO forms and detail views, `lib/i18n/{ar,en}.js` (`itemPricing`)
+- `lib/permissionRegistry.js`, `seed/roles.js`, `scripts/migrate-item-cost-permission.js` (`npm run migrate:item-cost-permission`)
+
+### Deploy
+
+Run once on the server after pulling: `npm run migrate:item-cost-permission` (adds the permission to the catalog and to WHS Approver), then build and restart. To give the cost to another user, grant `items.cost.view` from Settings → Users / Roles.
+
+### Commands run
+
+| Command | Result |
+|---------|--------|
+| `npm run lint` | Pass |
+| `npm test` | 1121 passed; same 8 pre-existing failures (odbc native module missing on the dev Mac) |
+| `npm run build` | Compiled successfully; page-data step fails on the dev Mac only because the odbc native library is missing (pre-existing) |
+| Real SAP HANA / browser check | Not run here — no HANA access from the dev machine |
