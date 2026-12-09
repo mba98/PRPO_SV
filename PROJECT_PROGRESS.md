@@ -1170,3 +1170,10 @@ Run once on the server after pulling: `npm run migrate:item-cost-permission` (ad
 | `npm test` | 1121 passed; same 8 pre-existing failures (odbc native module missing on the dev Mac) |
 | `npm run build` | Compiled successfully; page-data step fails on the dev Mac only because the odbc native library is missing (pre-existing) |
 | Real SAP HANA / browser check | Not run here — no HANA access from the dev machine |
+
+### Follow-up: Item Cost column + line layout fix (2026-12-09)
+
+- Item Cost is now its own field next to Unit price on PR create/edit and PO lines, and its own column in the PR/PO detail tables — rendered only for users with `items.cost.view` (Admin included). Others don't get the field or the column at all. The price warning stays under the line for everyone (`LinePriceNotes` → `LinePriceWarning`).
+- Line items no longer overlap or spill out of the card. The single-row grid needed ~1,450px, more than most screens have beside the sidebar. Each line is now two rows (item details, then Qty / UoM / Unit price / Item cost / Total), laid out by the card's own width with CSS container queries (`.line-card` / `.line-fields` in `app/globals.css`, classes in `lib/lineItemLayout.js`). The same layout is used on PR create, PR edit and PO lines.
+- Checked in a local browser preview at 375, 768, 1024, 1280, 1440, 1920 and 2560px: no overlapping fields, nothing outside the card, no horizontal page scroll.
+- `npm run lint` pass; `npm test` 1130 passed, same 8 pre-existing failures; `npm run build` compiles (page-data step needs odbc, dev Mac only).

@@ -8,8 +8,17 @@ import VendorSelect from '@/components/lookups/VendorSelect';
 import WarehouseSelect from '@/components/lookups/WarehouseSelect';
 import LineUomDisplay from '@/components/lookups/LineUomDisplay';
 import ItemSearchInput from '@/components/lookups/ItemSearchInput';
-import LinePriceNotes from '@/components/lookups/LinePriceNotes';
+import LinePriceWarning from '@/components/lookups/LinePriceWarning';
+import LineItemCost from '@/components/lookups/LineItemCost';
 import { useItemPriceInfo } from '@/lib/hooks/useItemPriceInfo.js';
+import { userCanViewItemCost } from '@/lib/itemPrices.js';
+import {
+  LINE_AMOUNT_FIELDS,
+  LINE_CARD,
+  LINE_FIELDS,
+  LINE_FIELD_LABEL,
+} from '@/lib/lineItemLayout.js';
+import { useAuthStore } from '@/stores/authStore';
 import { DateInput, FormField, Input, Button } from '@/components/ui';
 import { fetchSapItemDetails, mapItemDetailsToLinePatch } from '@/lib/itemLineSelection';
 import {
@@ -21,7 +30,6 @@ import {
 } from '@/lib/poCurrency.js';
 import {
   PO_COMPACT_INPUT,
-  PO_LINE_GRID,
   recalcPoLineTotal,
   sumPoLineTotals,
 } from '@/lib/poFormUtils.js';
@@ -39,11 +47,13 @@ export default function PoBusinessFields({
   onVendorChange,
   onExchangeRateStateChange,
 }) {
-  const { po: poI18n } = useI18n();
+  const { po: poI18n, itemPricing } = useI18n();
   const t = poI18n.edit;
   const c = poI18n.create;
   const [lineDetailLoading, setLineDetailLoading] = useState({});
   const itemPrices = useItemPriceInfo(lines.map((line) => line.itemCode));
+  const currentUser = useAuthStore((s) => s.user);
+  const canViewItemCost = userCanViewItemCost(currentUser);
 
   const vendorCode = String(header?.vendor || '').trim();
   const { vendorCurrencyConfig, currencyLoading, currencyError } = useVendorCurrencyConfig(
@@ -97,6 +107,10 @@ export default function PoBusinessFields({
     !currencyLoading && !currencyError && isCurrencyDropdownReadOnly(vendorCurrencyConfig);
   const localCurrency =
     vendorCurrencyConfig?.companyLocalCurrency || header.companyLocalCurrency;
+  const itemCostCurrency = localCurrency || itemPrices.localCurrency;
+  const itemCostLabel = itemCostCurrency
+    ? `${itemPricing.itemCost} (${itemCostCurrency})`
+    : itemPricing.itemCost;
   const docRateRequired = requiresPoDocRate(header.docCurrency, localCurrency);
   const { rateLoading, rateError, loadingMessage, reloadRate } = usePoExchangeRate(
     header.docCurrency,
@@ -291,32 +305,19 @@ export default function PoBusinessFields({
       <section className="rounded-3xl border border-border bg-card p-4 shadow-xl shadow-black/5 sm:p-5">
         <h2 className="text-base font-bold text-foreground">{t.lineItems}</h2>
 
-        <div
-          className={`mt-3 hidden gap-2 px-1 text-[10px] font-bold uppercase tracking-widest text-muted-foreground lg:grid ${PO_LINE_GRID}`}
-        >
-          <span>{t.item}</span>
-          <span>{t.itemName}</span>
-          <span>{t.quantity}</span>
-          <span>{t.unitPrice}</span>
-          <span>{t.uomCode}</span>
-          <span>{t.warehouse}</span>
-          <span>{t.project}</span>
-          <span>{t.contract || t.ocrCode}</span>
-          <span>{t.total}</span>
-        </div>
-
-        <div className="mt-2 space-y-2">
+        <div className="mt-3 space-y-3">
           {lines.map((line, idx) => (
             <div
               key={line._id || line.relatedPRLineId || idx}
-              className="rounded-2xl border border-border bg-muted/20 p-3 text-sm"
+              className={`${LINE_CARD} rounded-2xl border border-border bg-muted/20 p-3 text-sm`}
             >
-              <p className="mb-2 font-semibold text-foreground lg:hidden">
+              <p className="mb-2 font-semibold text-foreground">
                 {t.lineNumber} {idx + 1}
               </p>
-              <div className={`grid gap-2 sm:grid-cols-2 lg:items-start lg:gap-2 ${PO_LINE_GRID}`}>
-                <FormField className="lg:mt-0">
-                  <span className="mb-1 block text-xs text-muted-foreground lg:hidden">{t.item}</span>
+
+              <div className={LINE_FIELDS}>
+                <FormField>
+                  <span className={LINE_FIELD_LABEL}>{t.item}</span>
                   <ItemSearchInput
                     value={line}
                     inputClassName={PO_COMPACT_INPUT}
@@ -327,61 +328,19 @@ export default function PoBusinessFields({
                   />
                 </FormField>
 
-                <FormField className="lg:mt-0">
-                  <span className="mb-1 block text-xs text-muted-foreground lg:hidden">
-                    {t.itemName}
-                  </span>
+                <FormField>
+                  <span className={LINE_FIELD_LABEL}>{t.itemName}</span>
                   <Input
                     className={PO_COMPACT_INPUT}
                     value={line.itemName}
+                    title={line.itemName || undefined}
                     disabled={disabled}
                     onChange={(e) => updateLine(idx, { itemName: e.target.value })}
                   />
                 </FormField>
 
-                <FormField className="lg:mt-0">
-                  <span className="mb-1 block text-xs text-muted-foreground lg:hidden">
-                    {t.quantity}
-                  </span>
-                  <Input
-                    type="number"
-                    min="0.01"
-                    step="any"
-                    className={PO_COMPACT_INPUT}
-                    required
-                    value={line.quantity}
-                    disabled={disabled}
-                    onChange={(e) => updateLine(idx, { quantity: e.target.value })}
-                  />
-                </FormField>
-
-                <FormField className="lg:mt-0">
-                  <span className="mb-1 block text-xs text-muted-foreground lg:hidden">
-                    {t.unitPrice}
-                  </span>
-                  <Input
-                    type="number"
-                    min="0"
-                    step="any"
-                    className={PO_COMPACT_INPUT}
-                    required
-                    value={line.unitPrice}
-                    disabled={disabled || Boolean(lineDetailLoading[idx])}
-                    onChange={(e) => updateLine(idx, { unitPrice: e.target.value })}
-                  />
-                </FormField>
-
-                <FormField className="lg:mt-0">
-                  <span className="mb-1 block text-xs text-muted-foreground lg:hidden">
-                    {t.uomCode}
-                  </span>
-                  <LineUomDisplay line={line} inputClassName={PO_COMPACT_INPUT} />
-                </FormField>
-
-                <FormField className="lg:mt-0">
-                  <span className="mb-1 block text-xs text-muted-foreground lg:hidden">
-                    {t.warehouse}
-                  </span>
+                <FormField>
+                  <span className={LINE_FIELD_LABEL}>{t.warehouse}</span>
                   <WarehouseSelect
                     key={`wh-${idx}-${line.itemCode}`}
                     syncKey={`${line.itemCode}|${line.warehouseCode}|${line.warehouseLabel}`}
@@ -395,10 +354,8 @@ export default function PoBusinessFields({
                   />
                 </FormField>
 
-                <FormField className="lg:mt-0">
-                  <span className="mb-1 block text-xs text-muted-foreground lg:hidden">
-                    {t.project}
-                  </span>
+                <FormField>
+                  <span className={LINE_FIELD_LABEL}>{t.project}</span>
                   <Input
                     className={`${PO_COMPACT_INPUT} bg-muted`}
                     readOnly
@@ -407,28 +364,74 @@ export default function PoBusinessFields({
                   />
                 </FormField>
 
-                <FormField className="lg:mt-0">
-                  <span className="mb-1 block text-xs text-muted-foreground lg:hidden">
-                    {t.contract || t.ocrCode}
-                  </span>
+                <FormField>
+                  <span className={LINE_FIELD_LABEL}>{t.contract || t.ocrCode}</span>
                   <Input
                     className={`${PO_COMPACT_INPUT} bg-muted`}
                     readOnly
                     value={line.costCenter || '—'}
+                    title={line.costCenter || undefined}
                     placeholder="—"
                   />
                 </FormField>
-
-                <div className="flex items-end lg:mt-0">
-                  <p className="w-full rounded-xl bg-muted/40 px-2 py-2 text-center text-sm font-semibold text-foreground lg:py-2.5">
-                    <span className="lg:hidden text-xs font-normal text-muted-foreground">
-                      {t.total}:{' '}
-                    </span>
-                    {formatAmount(line.lineTotal)}
-                  </p>
-                </div>
               </div>
-              <LinePriceNotes
+
+              <div className={LINE_AMOUNT_FIELDS}>
+                <FormField>
+                  <span className={LINE_FIELD_LABEL}>{t.quantity}</span>
+                  <Input
+                    type="number"
+                    min="0.01"
+                    step="any"
+                    className={PO_COMPACT_INPUT}
+                    required
+                    value={line.quantity}
+                    disabled={disabled}
+                    onChange={(e) => updateLine(idx, { quantity: e.target.value })}
+                  />
+                </FormField>
+
+                <FormField>
+                  <span className={LINE_FIELD_LABEL}>{t.uomCode}</span>
+                  <LineUomDisplay line={line} inputClassName={PO_COMPACT_INPUT} />
+                </FormField>
+
+                <FormField>
+                  <span className={LINE_FIELD_LABEL}>{t.unitPrice}</span>
+                  <Input
+                    type="number"
+                    min="0"
+                    step="any"
+                    className={PO_COMPACT_INPUT}
+                    required
+                    value={line.unitPrice}
+                    disabled={disabled || Boolean(lineDetailLoading[idx])}
+                    onChange={(e) => updateLine(idx, { unitPrice: e.target.value })}
+                  />
+                </FormField>
+
+                {canViewItemCost && (
+                  <FormField>
+                    <span className={LINE_FIELD_LABEL}>{itemCostLabel}</span>
+                    <LineItemCost
+                      priceInfo={itemPrices.items[line.itemCode]}
+                      inputClassName={PO_COMPACT_INPUT}
+                    />
+                  </FormField>
+                )}
+
+                <FormField>
+                  <span className={LINE_FIELD_LABEL}>{t.total}</span>
+                  <Input
+                    className={`${PO_COMPACT_INPUT} bg-muted font-semibold`}
+                    readOnly
+                    tabIndex={-1}
+                    value={formatAmount(line.lineTotal)}
+                  />
+                </FormField>
+              </div>
+
+              <LinePriceWarning
                 className="mt-2"
                 priceInfo={itemPrices.items[line.itemCode]}
                 price={line.unitPrice}

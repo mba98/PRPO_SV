@@ -18,12 +18,16 @@ import AttachmentPanel from '@/components/attachments/AttachmentPanel';
 import CommentsPanel from '@/components/comments/CommentsPanel';
 import ApprovalTimeline from '@/components/approval-history/ApprovalTimeline';
 import PrEditForm from '@/components/purchase-requests/PrEditForm';
-import LinePriceNotes from '@/components/lookups/LinePriceNotes';
 import { useItemPriceInfo } from '@/lib/hooks/useItemPriceInfo.js';
 import { userCanViewItemCost } from '@/lib/itemPrices.js';
 
+function formatItemCost(priceInfo) {
+  const cost = priceInfo?.itemCost;
+  return cost != null ? formatAmount(Math.round(Number(cost) * 100) / 100) : '—';
+}
+
 export default function PrDetailView({ id }) {
-  const { common, detail, pr: prI18n } = useI18n();
+  const { common, detail, pr: prI18n, itemPricing } = useI18n();
   const searchParams = useSearchParams();
   const attachmentWarning = searchParams.get('attachmentWarning');
   const hasPermission = useAuthStore((s) => s.hasPermission);
@@ -34,6 +38,9 @@ export default function PrDetailView({ id }) {
   const itemPrices = useItemPriceInfo((pr?.lines || []).map((line) => line.itemCode), {
     enabled: canViewItemCost,
   });
+  const itemCostLabel = itemPrices.localCurrency
+    ? `${itemPricing.itemCost} (${itemPrices.localCurrency})`
+    : itemPricing.itemCost;
   const [retryingSap, setRetryingSap] = useState(false);
   const [resubmitting, setResubmitting] = useState(false);
   const [actionError, setActionError] = useState('');
@@ -292,6 +299,9 @@ export default function PrDetailView({ id }) {
                   <th className="pb-2 pr-4">{detail.qty}</th>
                   <th className="pb-2 pr-4">{detail.uomCode}</th>
                   <th className="min-w-[7.5rem] whitespace-nowrap pb-2 pr-4">{detail.unitPrice}</th>
+                  {canViewItemCost && (
+                    <th className="min-w-[7rem] whitespace-nowrap pb-2 pr-4">{itemCostLabel}</th>
+                  )}
                   <th className="min-w-[7rem] whitespace-nowrap pb-2 pr-4">{detail.total}</th>
                   <th className="pb-2">{detail.vendor}</th>
                 </tr>
@@ -302,12 +312,6 @@ export default function PrDetailView({ id }) {
                     <td className="py-2 pr-4">
                       <span className="font-medium">{line.itemCode}</span>
                       <span className="ml-2 text-muted-foreground">{line.itemName}</span>
-                      <LinePriceNotes
-                        className="mt-1"
-                        showPriceWarning={false}
-                        priceInfo={itemPrices.items[line.itemCode]}
-                        localCurrency={itemPrices.localCurrency}
-                      />
                     </td>
                     <td className="py-2 pr-4">{line.warehouseCode || '—'}</td>
                     <td className="py-2 pr-4">{line.projectCode || pr.project || '—'}</td>
@@ -317,6 +321,11 @@ export default function PrDetailView({ id }) {
                     <td className="min-w-[7.5rem] whitespace-nowrap py-2 pr-4">
                       {formatAmount(line.estimatedUnitPrice)}
                     </td>
+                    {canViewItemCost && (
+                      <td className="min-w-[7rem] whitespace-nowrap py-2 pr-4">
+                        {formatItemCost(itemPrices.items[line.itemCode])}
+                      </td>
+                    )}
                     <td className="min-w-[7rem] whitespace-nowrap py-2 pr-4">
                       {formatAmount(line.estimatedTotal)}
                     </td>

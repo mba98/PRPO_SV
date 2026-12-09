@@ -16,8 +16,16 @@ import WarehouseSelect from '@/components/lookups/WarehouseSelect';
 import ProjectSelect from '@/components/lookups/ProjectSelect';
 import CostCenterSelect from '@/components/lookups/CostCenterSelect';
 import LineUomDisplay from '@/components/lookups/LineUomDisplay';
-import LinePriceNotes from '@/components/lookups/LinePriceNotes';
+import LinePriceWarning from '@/components/lookups/LinePriceWarning';
+import LineItemCost from '@/components/lookups/LineItemCost';
 import { useItemPriceInfo } from '@/lib/hooks/useItemPriceInfo.js';
+import { userCanViewItemCost } from '@/lib/itemPrices.js';
+import {
+  LINE_AMOUNT_FIELDS,
+  LINE_CARD,
+  LINE_FIELDS,
+  LINE_FIELD_LABEL,
+} from '@/lib/lineItemLayout.js';
 import AttachmentDropzone from '@/components/attachments/AttachmentDropzone';
 import { DateInput, FormField } from '@/components/ui';
 import CreateItemModal from './CreateItemModal';
@@ -27,9 +35,6 @@ import { sumPrDocumentTotal, formatDocumentTotalAmount } from '@/lib/documentTot
 import { formatAmount } from '@/lib/formatAmount.js';
 
 const COMPACT_INPUT = 'input-field-compact';
-
-const LINE_GRID =
-  'lg:grid-cols-[2rem_minmax(8rem,1.2fr)_minmax(6rem,1fr)_minmax(7rem,1fr)_minmax(7rem,1fr)_minmax(5rem,0.8fr)_minmax(18rem,2.4fr)_4.5rem_minmax(7.5rem,0.95fr)_minmax(11.25rem,1.2fr)_4.5rem_2.5rem]';
 
 const EMPTY_LINE = () => ({
   itemCode: '',
@@ -83,7 +88,7 @@ function validateForm(header, lines, labels) {
 
 export default function PrCreateForm() {
   const router = useRouter();
-  const { pr, common, detail } = useI18n();
+  const { pr, common, detail, itemPricing } = useI18n();
   const t = pr.create;
   const canCreateItem = useAuthStore((s) => s.hasPermission('items.create'));
 
@@ -97,6 +102,11 @@ export default function PrCreateForm() {
   });
   const [lines, setLines] = useState([EMPTY_LINE()]);
   const itemPrices = useItemPriceInfo(lines.map((line) => line.itemCode));
+  const currentUser = useAuthStore((s) => s.user);
+  const canViewItemCost = userCanViewItemCost(currentUser);
+  const itemCostLabel = itemPrices.localCurrency
+    ? `${itemPricing.itemCost} (${itemPrices.localCurrency})`
+    : itemPricing.itemCost;
   const [files, setFiles] = useState([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -340,28 +350,13 @@ export default function PrCreateForm() {
           </button>
         </div>
 
-        <div className={`hidden lg:grid ${LINE_GRID} lg:gap-2 lg:px-1 lg:text-[10px] lg:font-bold lg:uppercase lg:tracking-widest lg:text-muted-foreground`}>
-          <span>#</span>
-          <span>{t.item}</span>
-          <span>{t.itemName}</span>
-          <span>{t.warehouse}</span>
-          <span>{t.vendor}</span>
-          <span>{t.project}</span>
-          <span>{t.contract || t.ocrCode}</span>
-          <span>{t.quantity}</span>
-          <span>{t.unitPrice}</span>
-          <span>{t.uom}</span>
-          <span>{t.total}</span>
-          <span className="sr-only">{t.removeLine}</span>
-        </div>
-
-        <div className="space-y-2">
+        <div className="space-y-3">
           {lines.map((line, idx) => (
             <div
               key={idx}
-              className="rounded-2xl border border-border bg-card p-3 text-sm shadow-sm"
+              className={`${LINE_CARD} rounded-2xl border border-border bg-card p-3 text-sm shadow-sm`}
             >
-              <div className="mb-2 flex items-center justify-between lg:hidden">
+              <div className="mb-2 flex items-center justify-between">
                 <span className="font-semibold text-foreground">
                   {t.lineNumber} {idx + 1}
                 </span>
@@ -374,13 +369,9 @@ export default function PrCreateForm() {
                 </button>
               </div>
 
-              <div className={`grid gap-2 sm:grid-cols-2 ${LINE_GRID} lg:items-start lg:gap-2`}>
-                <span className="hidden pt-2 text-center text-xs font-bold text-muted-foreground lg:block">
-                  {idx + 1}
-                </span>
-
-                <FormField error={fieldErrors[`line${idx}.item`]} className="lg:mt-0">
-                  <span className="mb-1 block text-xs text-muted-foreground lg:hidden">{t.item}</span>
+              <div className={LINE_FIELDS}>
+                <FormField error={fieldErrors[`line${idx}.item`]}>
+                  <span className={LINE_FIELD_LABEL}>{t.item}</span>
                   <ItemSearchInput
                     value={line}
                     inputClassName={COMPACT_INPUT}
@@ -399,18 +390,19 @@ export default function PrCreateForm() {
                   />
                 </FormField>
 
-                <FormField className="lg:mt-0">
-                  <span className="mb-1 block text-xs text-muted-foreground lg:hidden">{t.itemName}</span>
+                <FormField>
+                  <span className={LINE_FIELD_LABEL}>{t.itemName}</span>
                   <input
                     className={`${COMPACT_INPUT} bg-muted`}
                     readOnly
                     value={line.itemName}
+                    title={line.itemName || undefined}
                     placeholder="—"
                   />
                 </FormField>
 
-                <FormField error={fieldErrors[`line${idx}.warehouse`]} className="lg:mt-0">
-                  <span className="mb-1 block text-xs text-muted-foreground lg:hidden">{t.warehouse}</span>
+                <FormField error={fieldErrors[`line${idx}.warehouse`]}>
+                  <span className={LINE_FIELD_LABEL}>{t.warehouse}</span>
                   <WarehouseSelect
                     key={`wh-${idx}-${line.itemCode}`}
                     syncKey={`${line.itemCode}|${line.warehouseCode}|${line.warehouseLabel}`}
@@ -427,8 +419,8 @@ export default function PrCreateForm() {
                   />
                 </FormField>
 
-                <FormField className="lg:mt-0">
-                  <span className="mb-1 block text-xs text-muted-foreground lg:hidden">{t.vendor}</span>
+                <FormField>
+                  <span className={LINE_FIELD_LABEL}>{t.vendor}</span>
                   <VendorSelect
                     valueCode={line.vendor}
                     valueLabel={line.vendorLabel}
@@ -440,8 +432,8 @@ export default function PrCreateForm() {
                   />
                 </FormField>
 
-                <FormField className="lg:mt-0">
-                  <span className="mb-1 block text-xs text-muted-foreground lg:hidden">{t.project}</span>
+                <FormField>
+                  <span className={LINE_FIELD_LABEL}>{t.project}</span>
                   <input
                     className={`${COMPACT_INPUT} bg-muted`}
                     readOnly
@@ -455,8 +447,8 @@ export default function PrCreateForm() {
                   />
                 </FormField>
 
-                <FormField className="lg:mt-0 min-w-[18rem] sm:min-w-[20rem]">
-                  <span className="mb-1 block text-xs text-muted-foreground lg:hidden">{t.contract || t.ocrCode}</span>
+                <FormField>
+                  <span className={LINE_FIELD_LABEL}>{t.contract || t.ocrCode}</span>
                   <CostCenterSelect
                     valueCode={line.costCenter}
                     valueLabel={line.costCenterLabel}
@@ -484,9 +476,11 @@ export default function PrCreateForm() {
                     }}
                   />
                 </FormField>
+              </div>
 
-                <FormField error={fieldErrors[`line${idx}.quantity`]} className="lg:mt-0">
-                  <span className="mb-1 block text-xs text-muted-foreground lg:hidden">{t.quantity}</span>
+              <div className={LINE_AMOUNT_FIELDS}>
+                <FormField error={fieldErrors[`line${idx}.quantity`]}>
+                  <span className={LINE_FIELD_LABEL}>{t.quantity}</span>
                   <input
                     type="number"
                     min="0.01"
@@ -497,8 +491,13 @@ export default function PrCreateForm() {
                   />
                 </FormField>
 
-                <FormField error={fieldErrors[`line${idx}.unitPrice`]} className="lg:mt-0">
-                  <span className="mb-1 block text-xs text-muted-foreground lg:hidden">{t.unitPrice}</span>
+                <FormField>
+                  <span className={LINE_FIELD_LABEL}>{t.uom}</span>
+                  <LineUomDisplay line={line} inputClassName={COMPACT_INPUT} />
+                </FormField>
+
+                <FormField error={fieldErrors[`line${idx}.unitPrice`]}>
+                  <span className={LINE_FIELD_LABEL}>{t.unitPrice}</span>
                   <input
                     type="number"
                     min="0"
@@ -510,32 +509,27 @@ export default function PrCreateForm() {
                   />
                 </FormField>
 
-                <FormField className="lg:mt-0">
-                  <span className="mb-1 block text-xs text-muted-foreground lg:hidden">{t.uom}</span>
-                  <LineUomDisplay line={line} inputClassName={COMPACT_INPUT} />
-                </FormField>
+                {canViewItemCost && (
+                  <FormField>
+                    <span className={LINE_FIELD_LABEL}>{itemCostLabel}</span>
+                    <LineItemCost
+                      priceInfo={itemPrices.items[line.itemCode]}
+                      inputClassName={COMPACT_INPUT}
+                    />
+                  </FormField>
+                )}
 
-                <FormField className="lg:mt-0">
-                  <span className="mb-1 block text-xs text-muted-foreground lg:hidden">{t.total}</span>
+                <FormField>
+                  <span className={LINE_FIELD_LABEL}>{t.total}</span>
                   <input
                     className={`${COMPACT_INPUT} bg-muted`}
                     readOnly
                     value={formatAmount(line.estimatedTotal, { empty: '' })}
                   />
                 </FormField>
-
-                <div className="hidden justify-center lg:flex lg:pt-1">
-                  <button
-                    type="button"
-                    className="flex h-9 w-9 items-center justify-center rounded-xl text-destructive hover:bg-destructive/10"
-                    aria-label={t.removeLine}
-                    onClick={() => removeLine(idx)}
-                  >
-                    ✕
-                  </button>
-                </div>
               </div>
-              <LinePriceNotes
+
+              <LinePriceWarning
                 className="mt-2"
                 priceInfo={itemPrices.items[line.itemCode]}
                 price={line.estimatedUnitPrice}

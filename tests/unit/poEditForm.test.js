@@ -26,7 +26,8 @@ describe('PoEditForm compact layout', () => {
   });
 
   it('renders line items as compact rows without line remarks input', () => {
-    expect(businessFields).toContain('PO_LINE_GRID');
+    expect(businessFields).toContain('LINE_FIELDS');
+    expect(businessFields).toContain('LINE_AMOUNT_FIELDS');
     expect(businessFields).toContain('rounded-2xl border border-border bg-muted/20');
     expect(businessFields).not.toMatch(/line\.remarks[\s\S]*<input/);
     expect(editForm).toContain('remarks: l.remarks');

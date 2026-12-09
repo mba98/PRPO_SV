@@ -10,8 +10,16 @@ import WarehouseSelect from '@/components/lookups/WarehouseSelect';
 import ProjectSelect from '@/components/lookups/ProjectSelect';
 import CostCenterSelect from '@/components/lookups/CostCenterSelect';
 import LineUomDisplay from '@/components/lookups/LineUomDisplay';
-import LinePriceNotes from '@/components/lookups/LinePriceNotes';
+import LinePriceWarning from '@/components/lookups/LinePriceWarning';
+import LineItemCost from '@/components/lookups/LineItemCost';
 import { useItemPriceInfo } from '@/lib/hooks/useItemPriceInfo.js';
+import { userCanViewItemCost } from '@/lib/itemPrices.js';
+import {
+  LINE_AMOUNT_FIELDS,
+  LINE_CARD,
+  LINE_FIELDS,
+  LINE_FIELD_LABEL,
+} from '@/lib/lineItemLayout.js';
 import { DateInput, FormField, Button } from '@/components/ui';
 import CreateItemModal from './CreateItemModal';
 import { fetchSapItemDetails, mapItemDetailsToLinePatch } from '@/lib/itemLineSelection';
@@ -20,9 +28,6 @@ import { sumPrDocumentTotal, formatDocumentTotalAmount } from '@/lib/documentTot
 import { formatAmount } from '@/lib/formatAmount.js';
 
 const COMPACT_INPUT = 'input-field-compact';
-const LINE_GRID =
-  'lg:grid-cols-[2rem_minmax(8rem,1.2fr)_minmax(6rem,1fr)_minmax(7rem,1fr)_minmax(7rem,1fr)_minmax(5rem,0.8fr)_4.5rem_minmax(7.5rem,0.95fr)_minmax(11.25rem,1.2fr)_4.5rem_2.5rem]';
-
 function toDateInput(value) {
   if (!value) return '';
   const d = new Date(value);
@@ -85,7 +90,7 @@ function validateForm(header, lines, labels) {
 }
 
 export default function PrEditForm({ pr, onSaved, onCancel }) {
-  const { pr: prI18n, common, detail } = useI18n();
+  const { pr: prI18n, common, detail, itemPricing } = useI18n();
   const t = { ...prI18n.create, ...prI18n.edit };
   const canCreateItem = useAuthStore((s) => s.hasPermission('items.create'));
 
@@ -103,6 +108,11 @@ export default function PrEditForm({ pr, onSaved, onCancel }) {
       : [mapLineFromPr({}, pr.project || '')],
   );
   const itemPrices = useItemPriceInfo(lines.map((line) => line.itemCode));
+  const currentUser = useAuthStore((s) => s.user);
+  const canViewItemCost = userCanViewItemCost(currentUser);
+  const itemCostLabel = itemPrices.localCurrency
+    ? `${itemPricing.itemCost} (${itemPrices.localCurrency})`
+    : itemPricing.itemCost;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
@@ -296,11 +306,11 @@ export default function PrEditForm({ pr, onSaved, onCancel }) {
           </button>
         </div>
 
-        <div className="space-y-2">
+        <div className="space-y-3">
           {lines.map((line, idx) => (
             <div
               key={idx}
-              className="rounded-2xl border border-border bg-card p-3 text-sm shadow-sm"
+              className={`${LINE_CARD} rounded-2xl border border-border bg-card p-3 text-sm shadow-sm`}
             >
               <div className="mb-2 flex items-center justify-between">
                 <span className="font-semibold text-foreground">
@@ -314,9 +324,10 @@ export default function PrEditForm({ pr, onSaved, onCancel }) {
                   {t.removeLine}
                 </button>
               </div>
-              <div className="grid gap-2 sm:grid-cols-2">
+
+              <div className={LINE_FIELDS}>
                 <FormField error={fieldErrors[`line${idx}.item`]}>
-                  <span className="mb-1 block text-xs text-muted-foreground">{t.item}</span>
+                  <span className={LINE_FIELD_LABEL}>{t.item}</span>
                   <ItemSearchInput
                     value={line}
                     inputClassName={COMPACT_INPUT}
@@ -334,12 +345,20 @@ export default function PrEditForm({ pr, onSaved, onCancel }) {
                     onItemCodeSelected={(itemCode) => handleItemSelected(itemCode, idx)}
                   />
                 </FormField>
+
                 <FormField>
-                  <span className="mb-1 block text-xs text-muted-foreground">{t.itemName}</span>
-                  <input className={`${COMPACT_INPUT} bg-muted`} readOnly value={line.itemName} />
+                  <span className={LINE_FIELD_LABEL}>{t.itemName}</span>
+                  <input
+                    className={`${COMPACT_INPUT} bg-muted`}
+                    readOnly
+                    value={line.itemName}
+                    title={line.itemName || undefined}
+                    placeholder="—"
+                  />
                 </FormField>
+
                 <FormField error={fieldErrors[`line${idx}.warehouse`]}>
-                  <span className="mb-1 block text-xs text-muted-foreground">{t.warehouse}</span>
+                  <span className={LINE_FIELD_LABEL}>{t.warehouse}</span>
                   <WarehouseSelect
                     key={`wh-${idx}-${line.itemCode}`}
                     syncKey={`${line.itemCode}|${line.warehouseCode}|${line.warehouseLabel}`}
@@ -355,8 +374,9 @@ export default function PrEditForm({ pr, onSaved, onCancel }) {
                     }
                   />
                 </FormField>
+
                 <FormField>
-                  <span className="mb-1 block text-xs text-muted-foreground">{t.vendor}</span>
+                  <span className={LINE_FIELD_LABEL}>{t.vendor}</span>
                   <VendorSelect
                     valueCode={line.vendor}
                     valueLabel={line.vendorLabel}
@@ -367,8 +387,9 @@ export default function PrEditForm({ pr, onSaved, onCancel }) {
                     onSelect={(code, label) => updateLine(idx, { vendor: code, vendorLabel: label })}
                   />
                 </FormField>
+
                 <FormField>
-                  <span className="mb-1 block text-xs text-muted-foreground">{t.project}</span>
+                  <span className={LINE_FIELD_LABEL}>{t.project}</span>
                   <input
                     className={`${COMPACT_INPUT} bg-muted`}
                     readOnly
@@ -381,8 +402,9 @@ export default function PrEditForm({ pr, onSaved, onCancel }) {
                     placeholder="—"
                   />
                 </FormField>
-                <FormField className="min-w-[18rem] sm:min-w-[20rem] sm:col-span-2">
-                  <span className="mb-1 block text-xs text-muted-foreground">{t.contract || t.ocrCode}</span>
+
+                <FormField>
+                  <span className={LINE_FIELD_LABEL}>{t.contract || t.ocrCode}</span>
                   <CostCenterSelect
                     valueCode={line.costCenter}
                     valueLabel={line.costCenterLabel}
@@ -410,8 +432,11 @@ export default function PrEditForm({ pr, onSaved, onCancel }) {
                     }}
                   />
                 </FormField>
+              </div>
+
+              <div className={LINE_AMOUNT_FIELDS}>
                 <FormField error={fieldErrors[`line${idx}.quantity`]}>
-                  <span className="mb-1 block text-xs text-muted-foreground">{t.quantity}</span>
+                  <span className={LINE_FIELD_LABEL}>{t.quantity}</span>
                   <input
                     type="number"
                     min="0.01"
@@ -421,8 +446,14 @@ export default function PrEditForm({ pr, onSaved, onCancel }) {
                     onChange={(e) => updateLine(idx, { quantity: e.target.value })}
                   />
                 </FormField>
+
+                <FormField>
+                  <span className={LINE_FIELD_LABEL}>{t.uom}</span>
+                  <LineUomDisplay line={line} inputClassName={COMPACT_INPUT} />
+                </FormField>
+
                 <FormField error={fieldErrors[`line${idx}.unitPrice`]}>
-                  <span className="mb-1 block text-xs text-muted-foreground">{t.unitPrice}</span>
+                  <span className={LINE_FIELD_LABEL}>{t.unitPrice}</span>
                   <input
                     type="number"
                     min="0"
@@ -433,12 +464,19 @@ export default function PrEditForm({ pr, onSaved, onCancel }) {
                     onChange={(e) => updateLine(idx, { estimatedUnitPrice: e.target.value })}
                   />
                 </FormField>
+
+                {canViewItemCost && (
+                  <FormField>
+                    <span className={LINE_FIELD_LABEL}>{itemCostLabel}</span>
+                    <LineItemCost
+                      priceInfo={itemPrices.items[line.itemCode]}
+                      inputClassName={COMPACT_INPUT}
+                    />
+                  </FormField>
+                )}
+
                 <FormField>
-                  <span className="mb-1 block text-xs text-muted-foreground">{t.uom}</span>
-                  <LineUomDisplay line={line} inputClassName={COMPACT_INPUT} />
-                </FormField>
-                <FormField>
-                  <span className="mb-1 block text-xs text-muted-foreground">{t.total}</span>
+                  <span className={LINE_FIELD_LABEL}>{t.total}</span>
                   <input
                     className={`${COMPACT_INPUT} bg-muted`}
                     readOnly
@@ -446,7 +484,8 @@ export default function PrEditForm({ pr, onSaved, onCancel }) {
                   />
                 </FormField>
               </div>
-              <LinePriceNotes
+
+              <LinePriceWarning
                 className="mt-2"
                 priceInfo={itemPrices.items[line.itemCode]}
                 price={line.estimatedUnitPrice}
