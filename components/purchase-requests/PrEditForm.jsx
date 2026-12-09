@@ -13,12 +13,13 @@ import LineUomDisplay from '@/components/lookups/LineUomDisplay';
 import LinePriceWarning from '@/components/lookups/LinePriceWarning';
 import LineItemCost from '@/components/lookups/LineItemCost';
 import { useItemPriceInfo } from '@/lib/hooks/useItemPriceInfo.js';
-import { userCanViewItemCost } from '@/lib/itemPrices.js';
+import { isAboveLastPurchasePrice, userCanViewItemCost } from '@/lib/itemPrices.js';
 import {
   LINE_AMOUNT_FIELDS,
   LINE_CARD,
   LINE_FIELDS,
   LINE_FIELD_LABEL,
+  PRICE_ABOVE_LAST_INPUT,
 } from '@/lib/lineItemLayout.js';
 import { DateInput, FormField, Button } from '@/components/ui';
 import CreateItemModal from './CreateItemModal';
@@ -113,6 +114,12 @@ export default function PrEditForm({ pr, onSaved, onCancel }) {
   const itemCostLabel = itemPrices.localCurrency
     ? `${itemPricing.itemCost} (${itemPrices.localCurrency})`
     : itemPricing.itemCost;
+  const priceInputClass = (line) =>
+    isAboveLastPurchasePrice(line.estimatedUnitPrice, itemPrices.items[line.itemCode], {
+      localCurrency: itemPrices.localCurrency,
+    })
+      ? `${COMPACT_INPUT} ${PRICE_ABOVE_LAST_INPUT}`
+      : COMPACT_INPUT;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
@@ -458,7 +465,7 @@ export default function PrEditForm({ pr, onSaved, onCancel }) {
                     type="number"
                     min="0"
                     step="any"
-                    className={COMPACT_INPUT}
+                    className={priceInputClass(line)}
                     value={line.estimatedUnitPrice}
                     disabled={Boolean(lineDetailLoading[idx])}
                     onChange={(e) => updateLine(idx, { estimatedUnitPrice: e.target.value })}

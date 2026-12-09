@@ -15,6 +15,7 @@ import { getSapExchangeRate } from '@/lib/sap/exchangeRates.js';
 import { cacheClear } from '@/lib/memoryCache.js';
 import {
   ITEM_COST_VIEW_PERMISSION,
+  compareWithLastPurchasePrice,
   isAboveLastPurchasePrice,
   mapItemPriceFields,
   toLocalCurrencyAmount,
@@ -134,6 +135,35 @@ describe('isAboveLastPurchasePrice', () => {
     expect(toLocalCurrencyAmount('100', { docCurrency: 'IQD', localCurrency: 'IQD' })).toBe(100);
     expect(toLocalCurrencyAmount('100', {})).toBe(100);
     expect(toLocalCurrencyAmount('abc', {})).toBeNull();
+  });
+});
+
+describe('compareWithLastPurchasePrice', () => {
+  it('returns how much higher the price is, in local currency', () => {
+    const result = compareWithLastPurchasePrice(
+      '3500',
+      { lastPurchasePriceLocal: 3000 },
+      { localCurrency: 'IQD' },
+    );
+    expect(result.enteredLocal).toBe(3500);
+    expect(result.lastLocal).toBe(3000);
+    expect(result.difference).toBe(500);
+    expect(result.percent).toBeCloseTo(16.667, 2);
+  });
+
+  it('converts a foreign-currency PO price before comparing', () => {
+    const result = compareWithLastPurchasePrice(
+      '2.5',
+      { lastPurchasePriceLocal: 3000 },
+      { docCurrency: 'USD', docRate: 1350, localCurrency: 'IQD' },
+    );
+    expect(result.difference).toBe(375);
+  });
+
+  it('is null when the price is not higher or unknown', () => {
+    expect(compareWithLastPurchasePrice('3000', { lastPurchasePriceLocal: 3000 })).toBeNull();
+    expect(compareWithLastPurchasePrice('', { lastPurchasePriceLocal: 3000 })).toBeNull();
+    expect(compareWithLastPurchasePrice('5000', undefined)).toBeNull();
   });
 });
 

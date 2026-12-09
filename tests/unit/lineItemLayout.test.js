@@ -43,6 +43,22 @@ describe('PR/PO line item layout', () => {
     expect(src).toContain('<LinePriceWarning');
   });
 
+  it.each(FORMS)('%s highlights the unit price when it is above the last purchase', (file) => {
+    const src = read(file);
+    expect(src).toMatch(/const priceInputClass = \(line\) =>\s*isAboveLastPurchasePrice\(/);
+    expect(src).toContain('PRICE_ABOVE_LAST_INPUT');
+    expect(src).toContain('className={priceInputClass(line)}');
+  });
+
+  it('price warning is a clear alert box with numbers kept left-to-right', () => {
+    const src = read('components/lookups/LinePriceWarning.jsx');
+    expect(src).toContain('role="alert"');
+    expect(src).toContain('border-2 border-amber-500');
+    expect(src).toContain('compareWithLastPurchasePrice');
+    expect(src).toContain('<bdi dir="ltr"');
+    expect(src).toContain('t.higherBy');
+  });
+
   it.each(DETAIL_VIEWS)('%s shows the Item Cost column only to allowed users', (file) => {
     const src = read(file);
     expect(src).toMatch(/\{canViewItemCost && \(\s*<th[^>]*>\{itemCostLabel\}<\/th>/);

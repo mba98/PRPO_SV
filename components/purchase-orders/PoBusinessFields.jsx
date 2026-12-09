@@ -11,12 +11,13 @@ import ItemSearchInput from '@/components/lookups/ItemSearchInput';
 import LinePriceWarning from '@/components/lookups/LinePriceWarning';
 import LineItemCost from '@/components/lookups/LineItemCost';
 import { useItemPriceInfo } from '@/lib/hooks/useItemPriceInfo.js';
-import { userCanViewItemCost } from '@/lib/itemPrices.js';
+import { isAboveLastPurchasePrice, userCanViewItemCost } from '@/lib/itemPrices.js';
 import {
   LINE_AMOUNT_FIELDS,
   LINE_CARD,
   LINE_FIELDS,
   LINE_FIELD_LABEL,
+  PRICE_ABOVE_LAST_INPUT,
 } from '@/lib/lineItemLayout.js';
 import { useAuthStore } from '@/stores/authStore';
 import { DateInput, FormField, Input, Button } from '@/components/ui';
@@ -111,6 +112,14 @@ export default function PoBusinessFields({
   const itemCostLabel = itemCostCurrency
     ? `${itemPricing.itemCost} (${itemCostCurrency})`
     : itemPricing.itemCost;
+  const priceInputClass = (line) =>
+    isAboveLastPurchasePrice(line.unitPrice, itemPrices.items[line.itemCode], {
+      docCurrency: header.docCurrency,
+      docRate: header.docRate,
+      localCurrency: itemCostCurrency,
+    })
+      ? `${PO_COMPACT_INPUT} ${PRICE_ABOVE_LAST_INPUT}`
+      : PO_COMPACT_INPUT;
   const docRateRequired = requiresPoDocRate(header.docCurrency, localCurrency);
   const { rateLoading, rateError, loadingMessage, reloadRate } = usePoExchangeRate(
     header.docCurrency,
@@ -402,7 +411,7 @@ export default function PoBusinessFields({
                     type="number"
                     min="0"
                     step="any"
-                    className={PO_COMPACT_INPUT}
+                    className={priceInputClass(line)}
                     required
                     value={line.unitPrice}
                     disabled={disabled || Boolean(lineDetailLoading[idx])}
